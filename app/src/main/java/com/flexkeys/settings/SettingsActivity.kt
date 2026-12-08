@@ -256,6 +256,9 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         Topic("clipboard", "📋", "Clipboard",
             summary = { "History ${onOff(prefs.clipboardHistory)}" },
             cards = { listOf(clipboardCard()) }),
+        Topic("experimental", "🧪", "Experimental",
+            summary = { "Early design ideas to try, all off by default" },
+            cards = { listOf(experimentalCard()) }, showsPreview = true),
         Topic("backup", "💾", "Backup & sharing",
             summary = { "Save and restore settings, share your look" },
             cards = { listOf(backupCard()) }),
@@ -294,6 +297,11 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         Hit("Remove um and uh from dictation", "typing", "Typing", "voice filler"),
         Hit("Emoji size", "layout", "Size & shape", "emoji bigger smaller"),
         Hit("Quick insert", "layout", "Tools", "toolbar shortcut clipboard emoji phrases"),
+        Hit("Raised keys", "experimental", "Experimental design", "depth edge shadow thickness 3d"),
+        Hit("Floating suggestion bar", "experimental", "Experimental design", "strip toolbar glass"),
+        Hit("Bold key letters", "experimental", "Experimental design", "font weight heavy"),
+        Hit("Blossom keys", "experimental", "Experimental design", "sakura petal corner"),
+        Hit("Springy panels", "experimental", "Experimental design", "animation bounce motion"),
         Hit("Film grain", "colors", "Glass", "noise texture"),
         Hit("Tint from my wallpaper", "colors", "Glass", "accent wallpaper colors"),
         Hit("Match my phone's corners", "layout", "Size & shape", "corner radius system widgets"),
@@ -1451,6 +1459,15 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     }
 
     private var pendingBackupWithPhoto = false
+
+    private fun experimentalCard() = card("Experimental design") {
+        text("Early ideas to try. Each is off until you turn it on, and any of them may change or go away. Your current look stays exactly as it is.", secondary = true)
+        toggle("Raised keys", "A light top edge and soft shadow give keys some thickness, and the letters dip when pressed", prefs::xDepth)
+        toggle("Floating suggestion bar", "The suggestion and tool row sits on its own pane of glass", prefs::xFloatBar)
+        toggle("Bold key letters", "Heavier lettering on the keys", prefs::xBold)
+        toggle("Blossom keys", "A small faint sakura petal in the corner of every letter key", prefs::xBlossom)
+        toggle("Springy panels", "Clipboard, emoji, GIFs and other panels rise into place with a small bounce", prefs::xSpring)
+    }
 
     private fun backupCard() = card("Backup & sharing") {
         text("Save your settings, learned words, phrases, pinned clipboard items and favorite GIFs to a file, and restore them after reinstalling or on another phone. API keys are never included, and only what you pinned from the clipboard (never the rest of its history).", secondary = true)

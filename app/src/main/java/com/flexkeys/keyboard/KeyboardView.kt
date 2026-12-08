@@ -281,6 +281,9 @@ class KeyboardView(context: Context) : View(context) {
         val t = h.theme
         h.backdropOffset(this, offset)
         applyFonts(t)
+        textPaint.isFakeBoldText = prefs.xBold
+        val depth = prefs.xDepth
+        val blossom = prefs.xBlossom
         val now = SystemClock.uptimeMillis()
         var animating = false
         for (key in keys) {
@@ -295,7 +298,11 @@ class KeyboardView(context: Context) : View(context) {
                 h.painter.draw(canvas, key.visual, t.cornerRadiusPx, null, offset.x, offset.y, fillFor(key, t), p,
                     gradient = h.glassGradient(), gradientAlpha = t.keyGradientAlpha, pressColor = glow)
             }
+            if (depth && key.def.type != KeyType.SPACE) drawDepth(canvas, key.visual, t)
+            if (blossom && key.def.type == KeyType.CHAR) drawBlossom(canvas, key.visual, t)
             canvas.save()
+            // Raised keys: the lettering dips a little as the key is pressed.
+            if (depth) canvas.translate(0f, t.dp(1.4f) * p)
             if (KeyMotion.apply(canvas, prefs.keyMotion, key.visual, key.pressed, key.pressedAt, key.releasedAt, p, now, width)) animating = true
             // With the tilt shimmer on, lettering drifts a hair against the glass for a sense of depth.
             if (prefs.shimmer && (h.shimmerX != 0f || h.shimmerY != 0f)) {
@@ -308,6 +315,46 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private var fontKey: String? = null
+
+    // ---- experimental: raised keys and blossom keys ----
+    private val depthPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private var depthShader: Shader? = null
+    private var depthHeight = -1f
+    private var depthDark = false
+    private val depthRect = RectF()
+    private val blossomPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** A light top edge fading to a soft shadow at the bottom edge, so the key looks like it has thickness. */
+    private fun drawDepth(canvas: Canvas, r: RectF, t: GlassTheme) {
+        val h = r.height()
+        if (depthShader == null || depthHeight != h || depthDark != t.dark) {
+            depthHeight = h
+            depthDark = t.dark
+            depthShader = LinearGradient(0f, 0f, 0f, h,
+                intArrayOf(GlassTheme.withAlpha(Color.WHITE, if (t.dark) 0.45f else 0.85f), 0, 0, GlassTheme.withAlpha(Color.BLACK, if (t.dark) 0.45f else 0.22f)),
+                floatArrayOf(0f, 0.35f, 0.65f, 1f), Shader.TileMode.CLAMP)
+        }
+        val w = t.dp(1.3f)
+        depthPaint.strokeWidth = w
+        depthPaint.shader = depthShader
+        depthRect.set(w / 2f, w / 2f, r.width() - w / 2f, h - w / 2f)
+        canvas.save()
+        canvas.translate(r.left, r.top)
+        canvas.drawRoundRect(depthRect, t.cornerRadiusPx, t.cornerRadiusPx, depthPaint)
+        canvas.restore()
+    }
+
+    /** A small faint sakura petal in the top corner of a letter key. */
+    private fun drawBlossom(canvas: Canvas, r: RectF, t: GlassTheme) {
+        val size = t.dp(4.5f).coerceAtMost(r.height() * 0.14f)
+        blossomPaint.color = GlassTheme.withAlpha(com.flexkeys.ui.Petal.color(t.dark, 0.5f), 0.55f)
+        canvas.save()
+        canvas.translate(r.right - size * 2.2f, r.top + size * 2.2f)
+        canvas.rotate(35f)
+        canvas.scale(size, size)
+        canvas.drawPath(com.flexkeys.ui.Petal.path, blossomPaint)
+        canvas.restore()
+    }
 
     // ---- the space bar as a frosted glass card ----
     private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG)

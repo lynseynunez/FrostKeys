@@ -142,6 +142,11 @@ class SuggestionStripView(context: Context) : View(context) {
         h.backdropOffset(this, offset)
         // The strip sits directly on the keyboard's glass sheet, like iOS.
         barRect.set(dp(5f), dp(4f), width - dp(5f), height - dp(2f))
+        if (prefs.xFloatBar) {
+            // Experimental: the strip floats as its own pane of glass.
+            h.painter.draw(canvas, barRect, barRect.height() * 0.5f, null, offset.x, offset.y,
+                com.flexkeys.theme.GlassTheme.withAlpha(if (t.dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE, 0.24f), 0f)
+        }
 
         val iconSize = barRect.height() * 0.5f
         // Menu button on the left.

@@ -154,6 +154,12 @@ class Prefs private constructor(context: Context) {
     var refractionStrength by int(KEY_REFRACTION_STRENGTH, 55)
     /** 0: soft water droplets (default), 1: the crisp glass look. */
     var refractionStyle by int(KEY_REFRACTION_STYLE, 0)
+    /** Experimental design options (Settings > Experimental). All off by default. */
+    var xDepth by bool(KEY_X_DEPTH, false)
+    var xFloatBar by bool(KEY_X_FLOAT_BAR, false)
+    var xBold by bool(KEY_X_BOLD, false)
+    var xSpring by bool(KEY_X_SPRING, false)
+    var xBlossom by bool(KEY_X_BLOSSOM, false)
     /** Typing options added from keyboard research; all default to how the keyboard already worked. */
     var spaceAfterSuggestion by bool(KEY_SPACE_AFTER_SUGGESTION, true)
     var emojiSize by int(KEY_EMOJI_SIZE, 100)
@@ -327,6 +333,11 @@ class Prefs private constructor(context: Context) {
         const val KEY_SPOTLIGHT_PALETTE = "spotlight_palette"
         const val KEY_SPOTLIGHT_COLORS = "spotlight_colors"
         const val KEY_SPOTLIGHT_CYCLE = "spotlight_cycle"
+        const val KEY_X_DEPTH = "x_depth"
+        const val KEY_X_FLOAT_BAR = "x_float_bar"
+        const val KEY_X_BOLD = "x_bold"
+        const val KEY_X_SPRING = "x_spring"
+        const val KEY_X_BLOSSOM = "x_blossom"
         const val KEY_SPACE_AFTER_SUGGESTION = "space_after_suggestion"
         const val KEY_EMOJI_SIZE = "emoji_size"
         const val KEY_FREE_CURSOR = "free_cursor"
@@ -374,7 +385,7 @@ class Prefs private constructor(context: Context) {
             KEY_GLASS_OPACITY, KEY_BLUR, KEY_GRADIENT, KEY_STYLE, KEY_FONT_FAMILY, KEY_SPACE_EMBLEM,
             KEY_SPACE_GLASS, KEY_SPACE_STYLE, KEY_EMBLEM_SIZE, KEY_PHOTO_ZOOM, KEY_PHOTO_PAN_X, KEY_PHOTO_PAN_Y,
             KEY_ADAPT_TINT, KEY_PHOTO_LUMA, KEY_REFRACTION, KEY_REFRACTION_STRENGTH, KEY_REFRACTION_STYLE, KEY_LIQUID_SPACE, KEY_PRESS_STYLE, KEY_PHOTO_ACCENT,
-            KEY_GRAIN, KEY_MATCH_CORNERS, KEY_WALLPAPER_TINT,
+            KEY_GRAIN, KEY_MATCH_CORNERS, KEY_WALLPAPER_TINT, KEY_X_DEPTH, KEY_X_FLOAT_BAR, KEY_X_BOLD, KEY_X_BLOSSOM,
         )
 
         @Volatile private var instance: Prefs? = null

@@ -298,6 +298,13 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
             content.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             panelView = view
             panel = newPanel
+            if (layoutPrefs.xSpring) {
+                // Experimental: the panel rises into place with a small overshoot.
+                view.alpha = 0f
+                view.translationY = theme.dp(28f)
+                view.animate().alpha(1f).translationY(0f).setDuration(320L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(1.4f)).start()
+            }
         } else {
             panel = Panel.NONE
         }
