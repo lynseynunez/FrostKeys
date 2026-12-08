@@ -199,26 +199,37 @@ class SuggestionStripView(context: Context) : View(context) {
         if (rimOn) drawRim(canvas, r, radius, h.theme.dark)
     }
 
-    /** The Halo glow / Frosted halo fill, with a soft colored shadow and a soft edge instead of a hard outline. */
+    /** The bar fill, the same options as the sent bubbles in Sakuri Messages: halo glow, frosted halo, gradient or solid, at a chosen opacity. */
     private fun halo(canvas: Canvas, h: GlassHost, r: RectF, radius: Float, shadow: Float) {
-        val frosted = prefs.barFill == BarFill.FROSTED
+        val fill = prefs.barFill
         val colors = barColors
-        // A soft, colored glow under the bar instead of a black drop shadow.
+        val opacity = prefs.barOpacity.coerceIn(10, 100) / 100f
+        val strength = prefs.barStrength.coerceIn(30, 100) / 100f
+        val seed = prefs.barSeed
+        val speed = BarFill.motionSpeed(prefs.barMotion)
+        // A soft colored lift under the bar (never a black drop shadow), only while the fill is solid enough to need one.
         for (i in 3 downTo 1) {
-            shadowPaint.color = android.graphics.Color.argb((shadow * 255f * (0.10f / i)).toInt().coerceIn(0, 255),
+            shadowPaint.color = android.graphics.Color.argb((shadow * opacity * 255f * (0.10f / i)).toInt().coerceIn(0, 255),
                 android.graphics.Color.red(colors[1]), android.graphics.Color.green(colors[1]), android.graphics.Color.blue(colors[1]))
             val grow = dp(2.2f) * i
             canvas.drawRoundRect(r.left - grow * 0.5f, r.top + grow * 0.6f, r.right + grow * 0.5f, r.bottom + grow * 1.6f, radius + grow, radius + grow, shadowPaint)
         }
-        val strength = prefs.barStrength.coerceIn(30, 100) / 100f
-        if (frosted) {
+        if (fill == BarFill.FROSTED) {
             h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
             val tint = BarFill.tintCurve(prefs.barTint.coerceIn(10, 90))
-            BarFill.drawHalo(canvas, r, radius, colors, (strength * tint).coerceAtMost(1f), tint * 0.7f, seconds(), BarFill.motionSpeed(prefs.barMotion), true)
+            BarFill.drawHalo(canvas, r, radius, colors, (strength * tint * opacity).coerceAtMost(1f), tint * 0.7f * opacity, seconds(), speed, true, seed)
         } else {
-            BarFill.drawHalo(canvas, r, radius, colors, strength, 1f, seconds(), BarFill.motionSpeed(prefs.barMotion), false)
+            // Below full opacity the fill lays over the keyboard's own glass, so it reads as tinted glass.
+            if (opacity < 1f) h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
+            when (fill) {
+                BarFill.SOLID -> BarFill.drawPlain(canvas, r, radius, colors[0], null, opacity)
+                BarFill.GRADIENT -> BarFill.drawPlain(canvas, r, radius, colors[0], colors[1], opacity)
+                else -> BarFill.drawHalo(canvas, r, radius, colors, strength * opacity, opacity, seconds(), speed, false, seed)
+            }
         }
         BarFill.drawEdge(canvas, r, radius, prefs.barEdge, dp(0.9f))
+        val glyph = when (prefs.barDeco) { 1 -> "\uD83C\uDF38"; 2 -> "\u2726"; 3 -> "\u2665"; else -> "" }
+        if (glyph.isNotEmpty()) BarFill.drawDecoration(canvas, glyph, r.right - dp(6f) + dp(prefs.barDecoX.toFloat()), r.top + dp(9f) + dp(prefs.barDecoY.toFloat()), dp(15f))
         if (prefs.barMotion > 0) postInvalidateOnAnimation()
     }
 

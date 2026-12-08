@@ -1548,18 +1548,24 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     /** The bar's fill, same recipe as the sent bubbles in Sakuri Messages: halo glow or frosted halo, with a full set of controls. */
     private fun LinearLayout.barFillSection() {
         text("Bar fill", topPad = 14f)
-        segmented(null, listOf("Glass", "Halo glow", "Frosted halo"), prefs.barFill) { prefs.barFill = it }
-        text("Halo glow is the fill of your sent bubbles in Sakuri Messages: a base color with soft glows of three colors. Frosted halo lets the blurred app show through, tinted by the same glows. It applies to every floating bar style, and is off (Glass) by default.", secondary = true)
+        segmented(null, listOf("Glass", "Halo glow", "Frosted halo", "Gradient", "Solid"), prefs.barFill) { prefs.barFill = it }
+        text("Halo glow, Frosted halo, Gradient and Solid are the same fills your sent bubbles use in Sakuri Messages, with the same controls. Keep "How solid" at 100% for a bar nothing shows through: a keyboard can only fade into the app behind it, not blur it. It applies to every floating bar style, and is off (Glass) by default.", secondary = true)
         buttons(Triple("Bar colors", false) { showBarColors() }, Triple("Reset look", false) {
             prefs.barColor1 = 0xFFFF4081.toInt(); prefs.barColor2 = 0xFFA855F7.toInt(); prefs.barColor3 = 0xFF3B82F6.toInt()
             prefs.barStrength = 90; prefs.barTint = 45; prefs.barEdge = 25; prefs.barRound = 100; prefs.barMotion = 0
+            prefs.barOpacity = 100; prefs.barSeed = 7; prefs.barDeco = 0; prefs.barDecoX = 0; prefs.barDecoY = -7
             toast("Bar look reset")
         })
+        buttons(Triple("Shuffle the glows", false) { prefs.barSeed = (1..9999).random() })
+        slider("How solid", 10, 100, prefs::barOpacity) { "$it%" }
         slider("Glow strength", 30, 100, prefs::barStrength) { "$it%" }
         slider("Color over the frost (Frosted halo)", 10, 90, prefs::barTint) { "$it%" }
         slider("Soft edge", 0, 100, prefs::barEdge) { if (it == 0) "Off" else "$it%" }
         slider("Roundness", 0, 100, prefs::barRound) { "$it%" }
         segmented("Glow motion", listOf("Off", "Slow", "Medium", "Fast"), prefs.barMotion) { prefs.barMotion = it }
+        segmented("Corner decoration", listOf("None", "🌸 Sakura", "✦ Sparkle", "♥ Heart"), prefs.barDeco) { prefs.barDeco = it }
+        slider("Decoration left / right", -24, 24, prefs::barDecoX) { "$it dp" }
+        slider("Decoration up / down", -24, 24, prefs::barDecoY) { "$it dp" }
     }
 
     private fun showBarColors() {

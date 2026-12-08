@@ -20,6 +20,8 @@ object BarFill {
     const val OFF = 0
     const val HALO = 1
     const val FROSTED = 2
+    const val GRADIENT = 3
+    const val SOLID = 4
 
     /** One glow: position and size as fractions of the shape, which of the three colors, and its strength. */
     class Blob(val cx: Float, val cy: Float, val radius: Float, val colorIndex: Int, val alpha: Float)
@@ -38,7 +40,8 @@ object BarFill {
 
     fun motionSpeed(level: Int): Float = when (level) { 1 -> 0.35f; 2 -> 0.7f; 3 -> 1.3f; else -> 0f }
 
-    private val blobs = layout(7)
+    private var blobSeed = 7
+    private var blobs = layout(7)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val clip = Path()
     private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -47,7 +50,8 @@ object BarFill {
      * Paints the halo over [r] (clipped to the rounded shape). [strength] and [base] are 0..1; [seconds] drives the drift.
      * For the frosted fill the caller has already drawn the blurred backdrop, so [base] is low and the glows lighter.
      */
-    fun drawHalo(canvas: Canvas, r: RectF, radius: Float, colors: IntArray, strength: Float, base: Float, seconds: Float, speed: Float, frosted: Boolean) {
+    fun drawHalo(canvas: Canvas, r: RectF, radius: Float, colors: IntArray, strength: Float, base: Float, seconds: Float, speed: Float, frosted: Boolean, seed: Int = 7) {
+        if (seed != blobSeed) { blobSeed = seed; blobs = layout(seed) }
         canvas.save()
         clip.reset()
         clip.addRoundRect(r, radius, radius, Path.Direction.CW)
@@ -77,6 +81,29 @@ object BarFill {
         }
         paint.shader = null
         canvas.restore()
+    }
+
+    /** A plain color or a two-color diagonal gradient, clipped to the rounded shape. */
+    fun drawPlain(canvas: Canvas, r: RectF, radius: Float, c1: Int, c2: Int?, alpha: Float) {
+        canvas.save()
+        clip.reset()
+        clip.addRoundRect(r, radius, radius, Path.Direction.CW)
+        canvas.clipPath(clip)
+        paint.shader = if (c2 == null) null else LinearGradient(r.left, r.top, r.right, r.bottom, withAlpha(c1, alpha), withAlpha(c2, alpha), Shader.TileMode.CLAMP)
+        paint.color = withAlpha(c1, alpha)
+        canvas.drawRect(r, paint)
+        paint.shader = null
+        canvas.restore()
+    }
+
+    /** A small glyph pinned to the bar's top right corner, like the sakura on a sent bubble. */
+    fun drawDecoration(canvas: Canvas, glyph: String, cx: Float, cy: Float, sizePx: Float) {
+        paint.shader = null
+        paint.color = Color.WHITE
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = sizePx
+        val fm = paint.fontMetrics
+        canvas.drawText(glyph, cx, cy - (fm.ascent + fm.descent) / 2f, paint)
     }
 
     /** The thin edge that catches light in one corner and fades, in place of a hard outline. [percent] is 0..100 (50 = full). */

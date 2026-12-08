@@ -173,7 +173,13 @@ class Prefs private constructor(context: Context) {
     var barEdge by int(KEY_BAR_EDGE, 25)
     var barRound by int(KEY_BAR_ROUND, 100)
     /** Halo glows drift like an aurora: 0 off, 1 slow, 2 medium, 3 fast. */
-    var barMotion by int(KEY_BAR_MOTION, 0)
+    var barMotion by int(KEY_BAR_MOTION, KEY_BAR_OPACITY, KEY_BAR_SEED, KEY_BAR_DECO, KEY_BAR_DECO_X, KEY_BAR_DECO_Y, 0)
+    /** How solid the bar's fill is (below 100 it turns see-through), the glow shuffle number, and the corner decoration (0 none, 1 sakura, 2 sparkle, 3 heart) with its offsets in dp. */
+    var barOpacity by int(KEY_BAR_OPACITY, 100)
+    var barSeed by int(KEY_BAR_SEED, 7)
+    var barDeco by int(KEY_BAR_DECO, 0)
+    var barDecoX by int(KEY_BAR_DECO_X, 0)
+    var barDecoY by int(KEY_BAR_DECO_Y, -7)
     var xBold by bool(KEY_X_BOLD, false)
     var xSpring by bool(KEY_X_SPRING, false)
     var xBlossom by bool(KEY_X_BLOSSOM, false)
@@ -363,6 +369,11 @@ class Prefs private constructor(context: Context) {
         const val KEY_BAR_EDGE = "bar_edge"
         const val KEY_BAR_ROUND = "bar_round"
         const val KEY_BAR_MOTION = "bar_motion"
+        const val KEY_BAR_OPACITY = "bar_opacity"
+        const val KEY_BAR_SEED = "bar_seed"
+        const val KEY_BAR_DECO = "bar_deco"
+        const val KEY_BAR_DECO_X = "bar_deco_x"
+        const val KEY_BAR_DECO_Y = "bar_deco_y"
         const val KEY_X_BOLD = "x_bold"
         const val KEY_X_SPRING = "x_spring"
         const val KEY_X_BLOSSOM = "x_blossom"
