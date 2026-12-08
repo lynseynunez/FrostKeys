@@ -161,7 +161,7 @@ class Prefs private constructor(context: Context) {
     var xFloatBar by bool(KEY_X_FLOAT_BAR, false)
     /** Suggestion bar style chosen in Settings: -1 not chosen yet (follows the old floating switch), else see [barStyle]. */
     var floatBarStyle by int(KEY_BAR_STYLE, -1)
-    /** 0 inside the keyboard (default), 1 classic floating pane, 2 island, 3 split capsules, 4 dock. Styles 2 to 4 float above the keyboard's glass. */
+    /** 0 inside the keyboard (default), 1 classic floating pane, 2 island, 3 split capsules, 4 dock, 5 straddle. Styles 2 to 4 float above the keyboard's glass; 5 sits across its top edge. */
     val barStyle: Int get() = floatBarStyle.let { if (it >= 0) it else if (xFloatBar) 1 else 0 }
     var xBold by bool(KEY_X_BOLD, false)
     var xSpring by bool(KEY_X_SPRING, false)

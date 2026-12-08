@@ -1536,8 +1536,8 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     private fun experimentalCard() = card("Experimental design") {
         text("Early ideas to try. Each is off until you turn it on, and any of them may change or go away. Your current look stays exactly as it is.", secondary = true)
         toggle("Raised keys", "A light top edge and soft shadow give keys some thickness, and the letters dip when pressed", prefs::xDepth)
-        picker("Suggestion bar style", listOf("In the keyboard", "Classic floating", "Island", "Split capsules", "Dock"), prefs.barStyle) { prefs.floatBarStyle = it }
-        text("Island, Split capsules and Dock float above the keyboard, with a gap showing the app behind. Classic floating is the earlier version, a pane inside the keyboard's glass.", secondary = true)
+        picker("Suggestion bar style", listOf("In the keyboard", "Classic floating", "Island", "Split capsules", "Dock", "Straddle"), prefs.barStyle) { prefs.floatBarStyle = it }
+        text("Island, Split capsules and Dock float above the keyboard, with a gap showing the app behind. Straddle sits across the keyboard's top edge, half over the app and half over the keys. Classic floating is the earlier version, a pane inside the keyboard's glass.", secondary = true)
         toggle("Bold key letters", "Heavier lettering on the keys", prefs::xBold)
         toggle("Blossom keys", "A small faint sakura petal in the corner of every letter key", prefs::xBlossom)
         toggle("Springy panels", "Clipboard, emoji, GIFs and other panels rise into place with a small bounce", prefs::xSpring)

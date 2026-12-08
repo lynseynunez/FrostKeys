@@ -137,11 +137,15 @@ class SuggestionStripView(context: Context) : View(context) {
     }
 
     private val style get() = prefs.barStyle
-    private val floating get() = style >= STYLE_ISLAND
+
+    /** For the straddle style: how far down the strip the middle of the bar is, where the keyboard's glass begins. */
+    fun barCenterY(): Float = (dp(4f) + (height - dp(2f))) / 2f
+    private val floating get() = style in STYLE_ISLAND..STYLE_DOCK
     private val gapPx get() = if (floating) dp(FLOAT_GAP_DP) else 0f
     private val sideInset get() = when (style) {
         STYLE_ISLAND -> maxOf(dp(5f), width * 0.11f)
         STYLE_DOCK -> dp(18f)
+        STYLE_STRADDLE -> dp(12f)
         else -> dp(5f)
     }
     /** Space between the menu button and the rest in the split style. */
@@ -204,6 +208,9 @@ class SuggestionStripView(context: Context) : View(context) {
         when (style) {
             STYLE_CLASSIC -> h.painter.draw(canvas, barRect, barRect.height() * 0.5f, null, offset.x, offset.y, veil, 0f)
             STYLE_ISLAND -> pane(canvas, h, barRect, veil, 0.9f)
+            // Straddle: the bar sits across the keyboard's top edge, so it needs a firmer tint to read over both the app and the glass.
+            STYLE_STRADDLE -> pane(canvas, h, barRect,
+                com.flexkeys.theme.GlassTheme.withAlpha(if (t.dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE, 0.38f), 1f)
             STYLE_SPLIT -> {
                 // Two capsules: the menu button, and everything else.
                 tmp.set(barRect.left, barRect.top, barRect.left + menuWidth, barRect.bottom)
@@ -338,6 +345,7 @@ class SuggestionStripView(context: Context) : View(context) {
         const val STYLE_ISLAND = 2
         const val STYLE_SPLIT = 3
         const val STYLE_DOCK = 4
+        const val STYLE_STRADDLE = 5
         const val NONE = -1
         const val MENU = -2
         const val TOOLBAR = 100
