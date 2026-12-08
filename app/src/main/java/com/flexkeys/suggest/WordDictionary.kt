@@ -59,6 +59,7 @@ class WordDictionary private constructor(
         const val ASSET = "words.txt"
 
         const val EXTRA_ASSET = "extra_words.txt"
+        private const val ACRONYM_MAX_WORD_FREQUENCY = 30_000
 
         val EMPTY = WordDictionary(emptyArray(), emptyArray(), IntArray(0), HashMap())
 
@@ -77,6 +78,9 @@ class WordDictionary private constructor(
             EMPTY
         }
 
+        private fun isMixedCase(word: String): Boolean =
+            word.length > 1 && word.drop(1).any { it.isUpperCase() } && word.any { it.isLowerCase() }
+
         /** Builds a dictionary from "word<TAB>frequency" lines. */
         fun parse(lines: Sequence<String>): WordDictionary {
             // One entry per word. The first one wins, except that a brand spelled with a capital inside
@@ -90,9 +94,12 @@ class WordDictionary private constructor(
                 val freq = line.substring(tab + 1).trim().toIntOrNull() ?: continue
                 val key = word.lowercase(Locale.ROOT)
                 val old = unique[key]
-                val innerCapital = word.length > 1 && word.drop(1).any { it.isUpperCase() }
-                val oldInnerCapital = old != null && old.second.length > 1 && old.second.drop(1).any { it.isUpperCase() }
-                if (old == null || (innerCapital && !oldInnerCapital)) unique[key] = Triple(key, word, maxOf(freq, old?.third ?: 0))
+                // A brand with a capital inside (iPhone, YouTube). An all-capitals acronym (US, IT) is not one, or it would turn "us" into "US".
+                val innerCapital = isMixedCase(word)
+                val oldInnerCapital = old != null && isMixedCase(old.second)
+                // An acronym (FBI, NASA) takes over a rare lowercase entry, but never a common word like "us" or "la".
+                val acronym = word.length > 1 && word.none { it.isLowerCase() } && old != null && old.second == key && old.third < ACRONYM_MAX_WORD_FREQUENCY
+                if (old == null || (innerCapital && !oldInnerCapital) || acronym) unique[key] = Triple(key, word, maxOf(freq, old?.third ?: 0))
             }
             val entries = ArrayList(unique.values)
             entries.sortBy { it.first }
