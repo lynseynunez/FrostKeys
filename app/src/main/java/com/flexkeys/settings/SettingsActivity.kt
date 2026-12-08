@@ -1550,13 +1550,13 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         picker("Bar fill", listOf("Glass", "Halo glow", "Frosted halo", "Gradient", "Solid"), prefs.barFill) { prefs.barFill = it }
         text("Glass is the milky frosted look of the message field in Sakuri Messages. Halo glow, Frosted halo, Gradient and Solid are the same fills your sent bubbles use in Sakuri Messages, with the same controls. Keep How solid at 100% for a bar nothing shows through: a keyboard can only fade into the app behind it, not blur it. It applies to every floating bar style, and is off (Glass) by default.", secondary = true)
         buttons(Triple("Change bar colors", true) { showBarColors() }, Triple("Reset look", false) {
-            prefs.barColor1 = 0xFFFF4081.toInt(); prefs.barColor2 = 0xFFA855F7.toInt(); prefs.barColor3 = 0xFF3B82F6.toInt()
+            prefs.barBase = 0xFF2E1A47.toInt(); prefs.barColor1 = 0xFFFF4081.toInt(); prefs.barColor2 = 0xFFA855F7.toInt(); prefs.barColor3 = 0xFF3B82F6.toInt()
             prefs.barStrength = 90; prefs.barTint = 45; prefs.barEdge = 25; prefs.barRound = 100; prefs.barMotion = 0
             prefs.barOpacity = 100; prefs.barSeed = 7; prefs.barGlassTint = 0; prefs.barSpread = 100; prefs.barDeco = 0; prefs.barDecoX = 0; prefs.barDecoY = -7
             toast("Bar look reset")
         })
         buttons(Triple("Shuffle the glows", false) { prefs.barSeed = (1..9999).random() })
-        slider("Tint the glass with Color 1", 0, 100, prefs::barGlassTint) { if (it == 0) "Off" else "$it%" }
+        slider("Tint the glass with Glow 1", 0, 100, prefs::barGlassTint) { if (it == 0) "Off" else "$it%" }
         slider("How solid", 10, 100, prefs::barOpacity) { "$it%" }
         slider("Glow spread (higher blends the glows into a wide band)", 40, 300, prefs::barSpread) { "$it%" }
         slider("Glow strength", 30, 100, prefs::barStrength) { "$it%" }
@@ -1570,13 +1570,13 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     }
 
     private fun showBarColors() {
-        val colors = intArrayOf(prefs.barColor1, prefs.barColor2, prefs.barColor3)
-        val labels = listOf("Color 1: the base (solid, glass tint, first gradient end)", "Color 2: second glow / gradient end", "Color 3: third glow")
+        val colors = intArrayOf(prefs.barBase, prefs.barColor1, prefs.barColor2, prefs.barColor3)
+        val labels = listOf("Background (under the glows)", "Glow 1 (also the Solid color, glass tint and first gradient end)", "Glow 2 (also the second gradient end)", "Glow 3")
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20f), dp(12f), dp(20f), dp(4f))
         }
-        for (i in 0 until 3) {
+        for (i in 0 until 4) {
             box.addView(TextView(this).apply { text = labels[i]; setPadding(0, dp(10f), 0, 0) })
             val hex = EditText(this).apply {
                 setText(String.format("#%06X", colors[i] and 0xFFFFFF))
@@ -1609,7 +1609,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         dialogBuilder()
             .setTitle("Bar colors")
             .setView(ScrollView(this).apply { addView(box) })
-            .setPositiveButton("Save") { _, _ -> prefs.barColor1 = colors[0]; prefs.barColor2 = colors[1]; prefs.barColor3 = colors[2] }
+            .setPositiveButton("Save") { _, _ -> prefs.barBase = colors[0]; prefs.barColor1 = colors[1]; prefs.barColor2 = colors[2]; prefs.barColor3 = colors[3] }
             .setNegativeButton("Cancel", null)
             .show()
     }

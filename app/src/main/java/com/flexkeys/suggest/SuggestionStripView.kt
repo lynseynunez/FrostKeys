@@ -234,14 +234,14 @@ class SuggestionStripView(context: Context) : View(context) {
         if (fill == BarFill.FROSTED) {
             h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
             val tint = BarFill.tintCurve(prefs.barTint.coerceIn(10, 90))
-            BarFill.drawHalo(canvas, r, radius, colors, (strength * tint * opacity).coerceAtMost(1f), tint * opacity, seconds(), speed, true, seed, spread, geo)
+            BarFill.drawHalo(canvas, r, radius, colors, (strength * tint * opacity).coerceAtMost(1f), tint * opacity, seconds(), speed, true, seed, spread, geo, prefs.barBase)
         } else {
             // Below full opacity the fill lays over the keyboard's own glass, so it reads as tinted glass.
             if (opacity < 1f) h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
             when (fill) {
                 BarFill.SOLID -> BarFill.drawPlain(canvas, r, radius, colors[0], null, opacity, geo)
                 BarFill.GRADIENT -> BarFill.drawPlain(canvas, r, radius, colors[0], colors[1], opacity, geo)
-                else -> BarFill.drawHalo(canvas, r, radius, colors, strength * opacity, opacity, seconds(), speed, false, seed, spread, geo)
+                else -> BarFill.drawHalo(canvas, r, radius, colors, strength * opacity, opacity, seconds(), speed, false, seed, spread, geo, prefs.barBase)
             }
         }
         BarFill.drawEdge(canvas, r, radius, prefs.barEdge, dp(0.9f))
