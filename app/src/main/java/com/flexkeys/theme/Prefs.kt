@@ -173,7 +173,7 @@ class Prefs private constructor(context: Context) {
     var barEdge by int(KEY_BAR_EDGE, 25)
     var barRound by int(KEY_BAR_ROUND, 100)
     /** Halo glows drift like an aurora: 0 off, 1 slow, 2 medium, 3 fast. */
-    var barMotion by int(KEY_BAR_MOTION, KEY_BAR_OPACITY, KEY_BAR_SEED, KEY_BAR_DECO, KEY_BAR_DECO_X, KEY_BAR_DECO_Y, 0)
+    var barMotion by int(KEY_BAR_MOTION, 0)
     /** How solid the bar's fill is (below 100 it turns see-through), the glow shuffle number, and the corner decoration (0 none, 1 sakura, 2 sparkle, 3 heart) with its offsets in dp. */
     var barOpacity by int(KEY_BAR_OPACITY, 100)
     var barSeed by int(KEY_BAR_SEED, 7)
@@ -424,7 +424,7 @@ class Prefs private constructor(context: Context) {
             KEY_GLASS_OPACITY, KEY_BLUR, KEY_GRADIENT, KEY_STYLE, KEY_FONT_FAMILY, KEY_SPACE_EMBLEM,
             KEY_SPACE_GLASS, KEY_SPACE_STYLE, KEY_EMBLEM_SIZE, KEY_PHOTO_ZOOM, KEY_PHOTO_PAN_X, KEY_PHOTO_PAN_Y,
             KEY_ADAPT_TINT, KEY_PHOTO_LUMA, KEY_REFRACTION, KEY_REFRACTION_STRENGTH, KEY_REFRACTION_STYLE, KEY_LIQUID_SPACE, KEY_PRESS_STYLE, KEY_PHOTO_ACCENT,
-            KEY_GRAIN, KEY_MATCH_CORNERS, KEY_WALLPAPER_TINT, KEY_X_DEPTH, KEY_X_FLOAT_BAR, KEY_BAR_STYLE, KEY_BAR_FILL, KEY_BAR_COLOR1, KEY_BAR_COLOR2, KEY_BAR_COLOR3, KEY_BAR_STRENGTH, KEY_BAR_TINT, KEY_BAR_EDGE, KEY_BAR_ROUND, KEY_BAR_MOTION, KEY_X_BOLD, KEY_X_BLOSSOM,
+            KEY_GRAIN, KEY_MATCH_CORNERS, KEY_WALLPAPER_TINT, KEY_X_DEPTH, KEY_X_FLOAT_BAR, KEY_BAR_STYLE, KEY_BAR_FILL, KEY_BAR_COLOR1, KEY_BAR_COLOR2, KEY_BAR_COLOR3, KEY_BAR_STRENGTH, KEY_BAR_TINT, KEY_BAR_EDGE, KEY_BAR_ROUND, KEY_BAR_MOTION, KEY_BAR_OPACITY, KEY_BAR_SEED, KEY_BAR_DECO, KEY_BAR_DECO_X, KEY_BAR_DECO_Y, KEY_X_BOLD, KEY_X_BLOSSOM,
         )
 
         @Volatile private var instance: Prefs? = null
