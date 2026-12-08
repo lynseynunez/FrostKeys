@@ -194,9 +194,20 @@ class SuggestionStripView(context: Context) : View(context) {
     private fun pane(canvas: Canvas, h: GlassHost, r: RectF, tint: Int, shadow: Float, rimOn: Boolean = true) {
         val radius = r.height() / 2f * (if (customFill) prefs.barRound.coerceIn(0, 100) / 100f else 1f)
         if (customFill) { halo(canvas, h, r, radius, shadow); return }
+        if (prefs.barStyle != 0 && prefs.barFill == BarFill.OFF) { milkyGlass(canvas, h, r, h.theme.dark); return }
         if (shadow > 0f) drawShadow(canvas, r, radius, shadow)
         h.painter.draw(canvas, r, radius, null, offset.x, offset.y, tint, 0f)
         if (rimOn) drawRim(canvas, r, radius, h.theme.dark)
+    }
+
+    /** Glass like the message field in Sakuri Messages: the blurred backdrop, a milky white wash a touch brighter at the top, and a soft fading edge. No dark veil, no hard rim. */
+    private fun milkyGlass(canvas: Canvas, h: GlassHost, r: RectF, dark: Boolean) {
+        val radius = r.height() / 2f * (prefs.barRound.coerceIn(0, 100) / 100f)
+        h.painter.draw(canvas, r, radius, null, offset.x, offset.y, 0, 0f)
+        val top = if (dark) 0.17f else 0.45f
+        val bottom = if (dark) 0.09f else 0.30f
+        BarFill.drawWash(canvas, r, radius, top, bottom)
+        BarFill.drawEdge(canvas, r, radius, prefs.barEdge, dp(0.9f))
     }
 
     /** The bar fill, the same options as the sent bubbles in Sakuri Messages: halo glow, frosted halo, gradient or solid, at a chosen opacity. */

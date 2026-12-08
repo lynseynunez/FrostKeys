@@ -83,6 +83,18 @@ object BarFill {
         canvas.restore()
     }
 
+    /** A white wash, brighter at the top, clipped to the rounded shape (the milky part of glass). */
+    fun drawWash(canvas: Canvas, r: RectF, radius: Float, top: Float, bottom: Float) {
+        canvas.save()
+        clip.reset()
+        clip.addRoundRect(r, radius, radius, Path.Direction.CW)
+        canvas.clipPath(clip)
+        paint.shader = LinearGradient(0f, r.top, 0f, r.bottom, withAlpha(Color.WHITE, top), withAlpha(Color.WHITE, bottom), Shader.TileMode.CLAMP)
+        canvas.drawRect(r, paint)
+        paint.shader = null
+        canvas.restore()
+    }
+
     /** A plain color or a two-color diagonal gradient, clipped to the rounded shape. */
     fun drawPlain(canvas: Canvas, r: RectF, radius: Float, c1: Int, c2: Int?, alpha: Float) {
         canvas.save()
