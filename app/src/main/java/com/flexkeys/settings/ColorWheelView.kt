@@ -38,7 +38,7 @@ class ColorWheelView(context: Context) : View(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
-        setMeasuredDimension(w, (min(w.toFloat() * 0.8f, 250f * d) + 48f * d).toInt())
+        setMeasuredDimension(w, (min(w.toFloat() * 0.6f, 190f * d) + 48f * d).toInt())
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -80,7 +80,13 @@ class ColorWheelView(context: Context) : View(context) {
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                drag = if (e.y >= bar.top - 10f * d) 2 else 1
+                drag = when {
+                    e.y >= bar.top - 10f * d -> 2
+                    hypot(e.x - cx, e.y - cy) <= radius + 12f * d -> 1
+                    else -> 0
+                }
+                // Touches beside the wheel are left alone, so the dialog can scroll from there.
+                if (drag == 0) return false
                 parent?.requestDisallowInterceptTouchEvent(true)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { drag = 0; return true }
