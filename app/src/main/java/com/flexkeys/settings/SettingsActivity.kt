@@ -334,7 +334,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         Hit("Emoji size", "layout", "Size & shape", "emoji bigger smaller"),
         Hit("Quick insert", "layout", "Tools", "toolbar shortcut clipboard emoji phrases"),
         Hit("Raised keys", "experimental", "Experimental design", "depth edge shadow thickness 3d"),
-        Hit("Floating suggestion bar", "experimental", "Experimental design", "strip toolbar glass"),
+        Hit("Suggestion bar style", "experimental", "Experimental design", "floating strip toolbar glass island split capsules dock classic"),
         Hit("Bold key letters", "experimental", "Experimental design", "font weight heavy"),
         Hit("Blossom keys", "experimental", "Experimental design", "sakura petal corner"),
         Hit("Springy panels", "experimental", "Experimental design", "animation bounce motion"),
@@ -1536,7 +1536,8 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     private fun experimentalCard() = card("Experimental design") {
         text("Early ideas to try. Each is off until you turn it on, and any of them may change or go away. Your current look stays exactly as it is.", secondary = true)
         toggle("Raised keys", "A light top edge and soft shadow give keys some thickness, and the letters dip when pressed", prefs::xDepth)
-        toggle("Floating suggestion bar", "The suggestion and tool row sits on its own pane of glass", prefs::xFloatBar)
+        picker("Suggestion bar style", listOf("In the keyboard", "Classic floating", "Island", "Split capsules", "Dock"), prefs.barStyle) { prefs.floatBarStyle = it }
+        text("Island, Split capsules and Dock float above the keyboard, with a gap showing the app behind. Classic floating is the earlier version, a pane inside the keyboard's glass.", secondary = true)
         toggle("Bold key letters", "Heavier lettering on the keys", prefs::xBold)
         toggle("Blossom keys", "A small faint sakura petal in the corner of every letter key", prefs::xBlossom)
         toggle("Springy panels", "Clipboard, emoji, GIFs and other panels rise into place with a small bounce", prefs::xSpring)

@@ -159,6 +159,10 @@ class Prefs private constructor(context: Context) {
     /** Experimental design options (Settings > Experimental). All off by default. */
     var xDepth by bool(KEY_X_DEPTH, false)
     var xFloatBar by bool(KEY_X_FLOAT_BAR, false)
+    /** Suggestion bar style chosen in Settings: -1 not chosen yet (follows the old floating switch), else see [barStyle]. */
+    var floatBarStyle by int(KEY_BAR_STYLE, -1)
+    /** 0 inside the keyboard (default), 1 classic floating pane, 2 island, 3 split capsules, 4 dock. Styles 2 to 4 float above the keyboard's glass. */
+    val barStyle: Int get() = floatBarStyle.let { if (it >= 0) it else if (xFloatBar) 1 else 0 }
     var xBold by bool(KEY_X_BOLD, false)
     var xSpring by bool(KEY_X_SPRING, false)
     var xBlossom by bool(KEY_X_BLOSSOM, false)
@@ -338,6 +342,7 @@ class Prefs private constructor(context: Context) {
         const val KEY_SETTINGS_FAMILY = "settings_family"
         const val KEY_X_DEPTH = "x_depth"
         const val KEY_X_FLOAT_BAR = "x_float_bar"
+        const val KEY_BAR_STYLE = "bar_style"
         const val KEY_X_BOLD = "x_bold"
         const val KEY_X_SPRING = "x_spring"
         const val KEY_X_BLOSSOM = "x_blossom"
@@ -388,7 +393,7 @@ class Prefs private constructor(context: Context) {
             KEY_GLASS_OPACITY, KEY_BLUR, KEY_GRADIENT, KEY_STYLE, KEY_FONT_FAMILY, KEY_SPACE_EMBLEM,
             KEY_SPACE_GLASS, KEY_SPACE_STYLE, KEY_EMBLEM_SIZE, KEY_PHOTO_ZOOM, KEY_PHOTO_PAN_X, KEY_PHOTO_PAN_Y,
             KEY_ADAPT_TINT, KEY_PHOTO_LUMA, KEY_REFRACTION, KEY_REFRACTION_STRENGTH, KEY_REFRACTION_STYLE, KEY_LIQUID_SPACE, KEY_PRESS_STYLE, KEY_PHOTO_ACCENT,
-            KEY_GRAIN, KEY_MATCH_CORNERS, KEY_WALLPAPER_TINT, KEY_X_DEPTH, KEY_X_FLOAT_BAR, KEY_X_BOLD, KEY_X_BLOSSOM,
+            KEY_GRAIN, KEY_MATCH_CORNERS, KEY_WALLPAPER_TINT, KEY_X_DEPTH, KEY_X_FLOAT_BAR, KEY_BAR_STYLE, KEY_X_BOLD, KEY_X_BLOSSOM,
         )
 
         @Volatile private var instance: Prefs? = null

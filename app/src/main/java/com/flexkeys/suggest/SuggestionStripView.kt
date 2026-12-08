@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Shader
+import android.graphics.LinearGradient
 import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -129,23 +131,88 @@ class SuggestionStripView(context: Context) : View(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val density = resources.displayMetrics.density
         val scale = host?.theme?.heightScale?.coerceIn(0.85f, 1.15f) ?: 1f
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (HEIGHT_DP * density * scale).toInt())
+        // A floating bar has a clear strip of space under it, where the app shows between the bar and the keyboard's glass.
+        val gap = if (floating) FLOAT_GAP_DP * density else 0f
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (HEIGHT_DP * density * scale + gap).toInt())
+    }
+
+    private val style get() = prefs.barStyle
+    private val floating get() = style >= STYLE_ISLAND
+    private val gapPx get() = if (floating) dp(FLOAT_GAP_DP) else 0f
+    private val sideInset get() = when (style) {
+        STYLE_ISLAND -> maxOf(dp(5f), width * 0.11f)
+        STYLE_DOCK -> dp(18f)
+        else -> dp(5f)
+    }
+    /** Space between the menu button and the rest in the split style. */
+    private val splitGap get() = if (style == STYLE_SPLIT) dp(6f) else 0f
+    private fun contentLeftEdge() = sideInset + menuWidth + splitGap
+
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private var rimShader: Shader? = null
+    private var rimHeight = -1f
+    private var rimDark = false
+
+    /** A soft shadow under a floating pane, drawn as a few faint layers so it works on every Android version. */
+    private fun drawShadow(canvas: Canvas, r: RectF, radius: Float, strength: Float) {
+        for (i in 4 downTo 1) {
+            shadowPaint.color = android.graphics.Color.argb((strength * 255f * (0.16f / i)).toInt().coerceIn(0, 255), 0, 0, 0)
+            val grow = dp(1.6f) * i
+            canvas.drawRoundRect(r.left - grow * 0.6f, r.top + grow * 0.5f, r.right + grow * 0.6f, r.bottom + grow * 1.5f, radius + grow, radius + grow, shadowPaint)
+        }
+    }
+
+    /** A thin bright edge along the top fading down, so a pane looks lit from above. */
+    private fun drawRim(canvas: Canvas, r: RectF, radius: Float, dark: Boolean) {
+        if (rimShader == null || rimHeight != r.height() || rimDark != dark) {
+            rimHeight = r.height()
+            rimDark = dark
+            rimShader = LinearGradient(0f, 0f, 0f, r.height(),
+                intArrayOf(com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.WHITE, if (dark) 0.50f else 0.9f), 0, 0,
+                    com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.WHITE, if (dark) 0.10f else 0.3f)),
+                floatArrayOf(0f, 0.4f, 0.7f, 1f), Shader.TileMode.CLAMP)
+        }
+        val w = dp(1.2f)
+        rimPaint.strokeWidth = w
+        rimPaint.shader = rimShader
+        canvas.save()
+        canvas.translate(r.left, r.top)
+        canvas.drawRoundRect(w / 2f, w / 2f, r.width() - w / 2f, r.height() - w / 2f, radius, radius, rimPaint)
+        canvas.restore()
+    }
+
+    private fun pane(canvas: Canvas, h: GlassHost, r: RectF, tint: Int, shadow: Float, rimOn: Boolean = true) {
+        val radius = r.height() / 2f
+        if (shadow > 0f) drawShadow(canvas, r, radius, shadow)
+        h.painter.draw(canvas, r, radius, null, offset.x, offset.y, tint, 0f)
+        if (rimOn) drawRim(canvas, r, radius, h.theme.dark)
     }
 
     private fun dp(v: Float) = v * resources.displayMetrics.density
 
-    private val menuWidth get() = height.toFloat()
+    private val menuWidth get() = height - gapPx
 
     override fun onDraw(canvas: Canvas) {
         val h = host ?: return
         val t = h.theme
         h.backdropOffset(this, offset)
         // The strip sits directly on the keyboard's glass sheet, like iOS.
-        barRect.set(dp(5f), dp(4f), width - dp(5f), height - dp(2f))
-        if (prefs.xFloatBar) {
-            // Experimental: the strip floats as its own pane of glass.
-            h.painter.draw(canvas, barRect, barRect.height() * 0.5f, null, offset.x, offset.y,
-                com.flexkeys.theme.GlassTheme.withAlpha(if (t.dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE, 0.24f), 0f)
+        val inset = sideInset
+        barRect.set(inset, dp(4f), width - inset, height - gapPx - dp(2f))
+        val veil = com.flexkeys.theme.GlassTheme.withAlpha(if (t.dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE, 0.24f)
+        when (style) {
+            STYLE_CLASSIC -> h.painter.draw(canvas, barRect, barRect.height() * 0.5f, null, offset.x, offset.y, veil, 0f)
+            STYLE_ISLAND -> pane(canvas, h, barRect, veil, 0.9f)
+            STYLE_SPLIT -> {
+                // Two capsules: the menu button, and everything else.
+                tmp.set(barRect.left, barRect.top, barRect.left + menuWidth, barRect.bottom)
+                pane(canvas, h, tmp, veil, 0.7f)
+                tmp.set(contentLeftEdge(), barRect.top, barRect.right, barRect.bottom)
+                pane(canvas, h, tmp, veil, 0.7f)
+            }
+            STYLE_DOCK -> pane(canvas, h, barRect,
+                com.flexkeys.theme.GlassTheme.withAlpha(if (t.dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE, 0.45f), 1.2f, rimOn = false)
         }
 
         val iconSize = barRect.height() * 0.5f
@@ -155,7 +222,7 @@ class SuggestionStripView(context: Context) : View(context) {
         Icons.draw(canvas, if (menuOpen) Icon.ARROW_LEFT else Icon.MENU,
             tmp.centerX(), tmp.centerY(), iconSize * 0.9f, t.secondaryTextColor)
 
-        val contentLeft = barRect.left + menuWidth
+        val contentLeft = contentLeftEdge()
         val contentWidth = barRect.right - contentLeft - dp(6f)
         if (showingToolbar) {
             val actions = toolbarActions
@@ -168,7 +235,14 @@ class SuggestionStripView(context: Context) : View(context) {
                     canvas.drawCircle(tmp.centerX(), tmp.centerY(), r, fillPaint)
                 }
                 drawPressed(canvas, TOOLBAR + i, tmp)
-                Icons.draw(canvas, action.icon, tmp.centerX(), tmp.centerY(), iconSize, t.textColor)
+                if (style == STYLE_DOCK && pressedTarget == TOOLBAR + i) {
+                    // The tool under your thumb lifts and grows, with a small dot under it.
+                    Icons.draw(canvas, action.icon, tmp.centerX(), tmp.centerY() - dp(5f), iconSize * 1.28f, t.textColor)
+                    fillPaint.color = t.accent
+                    canvas.drawCircle(tmp.centerX(), barRect.bottom - dp(5f), dp(2f), fillPaint)
+                } else {
+                    Icons.draw(canvas, action.icon, tmp.centerX(), tmp.centerY(), iconSize, t.textColor)
+                }
             }
             return
         }
@@ -208,10 +282,10 @@ class SuggestionStripView(context: Context) : View(context) {
     }
 
     private fun targetAt(x: Float): Int {
-        val left = dp(5f)
+        val left = sideInset
         if (x < left + menuWidth) return MENU
-        val contentLeft = left + menuWidth
-        val contentWidth = width - dp(5f) - contentLeft - dp(6f)
+        val contentLeft = contentLeftEdge()
+        val contentWidth = width - sideInset - contentLeft - dp(6f)
         return if (showingToolbar) {
             val n = toolbarActions.size
             TOOLBAR + ((x - contentLeft) / (contentWidth / n)).toInt().coerceIn(0, n - 1)
@@ -259,6 +333,11 @@ class SuggestionStripView(context: Context) : View(context) {
 
     private companion object {
         const val HEIGHT_DP = 46f
+        const val FLOAT_GAP_DP = 10f
+        const val STYLE_CLASSIC = 1
+        const val STYLE_ISLAND = 2
+        const val STYLE_SPLIT = 3
+        const val STYLE_DOCK = 4
         const val NONE = -1
         const val MENU = -2
         const val TOOLBAR = 100

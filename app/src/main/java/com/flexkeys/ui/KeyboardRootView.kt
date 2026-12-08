@@ -648,7 +648,9 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
     /** The whole keyboard is one sheet of frosted glass with rounded top corners. */
     override fun onDraw(canvas: Canvas) {
         val radius = theme.dp(SHEET_RADIUS_DP)
-        sheetRect.set(paddingLeft.toFloat(), 0f, (width - paddingRight).toFloat(), height + radius)
+        // A floating suggestion bar hovers above the glass: the keyboard's sheet begins below it.
+        val sheetTop = if (strip.visibility == View.VISIBLE && layoutPrefs.barStyle >= 2 && strip.height > 0) strip.bottom.toFloat() else 0f
+        sheetRect.set(paddingLeft.toFloat(), sheetTop, (width - paddingRight).toFloat(), height + radius)
         sheetPath.reset()
         sheetPath.addRoundRect(sheetRect, radius, radius, Path.Direction.CW)
         canvas.save()
