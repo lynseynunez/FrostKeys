@@ -1547,8 +1547,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
 
     /** The bar's fill, same recipe as the sent bubbles in Sakuri Messages: halo glow or frosted halo, with a full set of controls. */
     private fun LinearLayout.barFillSection() {
-        text("Bar fill", topPad = 14f)
-        segmented(null, listOf("Glass", "Halo glow", "Frosted halo", "Gradient", "Solid"), prefs.barFill) { prefs.barFill = it }
+        picker("Bar fill", listOf("Glass", "Halo glow", "Frosted halo", "Gradient", "Solid"), prefs.barFill) { prefs.barFill = it }
         text("Glass is the milky frosted look of the message field in Sakuri Messages. Halo glow, Frosted halo, Gradient and Solid are the same fills your sent bubbles use in Sakuri Messages, with the same controls. Keep How solid at 100% for a bar nothing shows through: a keyboard can only fade into the app behind it, not blur it. It applies to every floating bar style, and is off (Glass) by default.", secondary = true)
         buttons(Triple("Bar colors", false) { showBarColors() }, Triple("Reset look", false) {
             prefs.barColor1 = 0xFFFF4081.toInt(); prefs.barColor2 = 0xFFA855F7.toInt(); prefs.barColor3 = 0xFF3B82F6.toInt()

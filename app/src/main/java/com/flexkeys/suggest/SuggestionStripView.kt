@@ -228,7 +228,7 @@ class SuggestionStripView(context: Context) : View(context) {
         if (fill == BarFill.FROSTED) {
             h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
             val tint = BarFill.tintCurve(prefs.barTint.coerceIn(10, 90))
-            BarFill.drawHalo(canvas, r, radius, colors, (strength * tint * opacity).coerceAtMost(1f), tint * 0.7f * opacity, seconds(), speed, true, seed)
+            BarFill.drawHalo(canvas, r, radius, colors, (strength * tint * opacity).coerceAtMost(1f), tint * opacity, seconds(), speed, true, seed)
         } else {
             // Below full opacity the fill lays over the keyboard's own glass, so it reads as tinted glass.
             if (opacity < 1f) h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)

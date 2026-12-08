@@ -131,8 +131,8 @@ object BarFill {
         edgePaint.shader = null
     }
 
-    /** Frost tint curve from Messages: keeps the low end clear and reaches nearly solid at the top. */
-    fun tintCurve(percent: Int): Float { val raw = percent / 100f; return raw * raw * 0.6f + raw * 0.4f }
+    /** Color-over-frost strength: always visible at the low end, nearly solid at the top. */
+    fun tintCurve(percent: Int): Float = percent / 100f * 0.9f + 0.05f
 
     private fun withAlpha(c: Int, a: Float) = (c and 0x00FFFFFF) or ((a.coerceIn(0f, 1f) * 255f).toInt() shl 24)
 }
