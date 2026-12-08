@@ -50,7 +50,7 @@ object BarFill {
      * Paints the halo over [r] (clipped to the rounded shape). [strength] and [base] are 0..1; [seconds] drives the drift.
      * For the frosted fill the caller has already drawn the blurred backdrop, so [base] is low and the glows lighter.
      */
-    fun drawHalo(canvas: Canvas, r: RectF, radius: Float, colors: IntArray, strength: Float, base: Float, seconds: Float, speed: Float, frosted: Boolean, seed: Int = 7, spread: Float = 1f, geo: RectF = r, baseColor: Int = colors[0]) {
+    fun drawHalo(canvas: Canvas, r: RectF, radius: Float, colors: IntArray, strength: Float, base: Float, seconds: Float, speed: Float, frosted: Boolean, seed: Int = 7, spread: Float = 1f, geo: RectF = r, baseColor: Int = colors[0], size: Float = 1f) {
         if (seed != blobSeed) { blobSeed = seed; blobs = layout(seed) }
         canvas.save()
         clip.reset()
@@ -66,10 +66,10 @@ object BarFill {
             val dx = if (speed > 0f) sin(t * (0.6f + 0.22f * k) + phase) * 0.22f else 0f
             val dy = if (speed > 0f) cos(t * (0.5f + 0.19f * k) + phase * 1.3f) * 0.3f else 0f
             val swell = if (speed > 0f) 1f + 0.14f * sin(t * 0.8f + phase) else 1f
-            val cx = geo.left + geo.width() * (b.cx + dx)
+            val cx = geo.left + geo.width() * (0.5f + (b.cx + dx - 0.5f) * spread)
             val cy = geo.top + geo.height() * (b.cy + dy)
             // The Compose version's glows reach further than their nominal radius looks; 0.55 matches what Messages shows.
-            val rad = (reach * b.radius * swell * 0.55f * spread).coerceAtLeast(1f)
+            val rad = (reach * b.radius * swell * 0.55f * size).coerceAtLeast(1f)
             val c = colors[b.colorIndex]
             paint.shader = RadialGradient(cx, cy, rad, withAlpha(c, (b.alpha * strength).coerceIn(0f, 1f)), withAlpha(c, 0f), Shader.TileMode.CLAMP)
             canvas.drawRect(r, paint)

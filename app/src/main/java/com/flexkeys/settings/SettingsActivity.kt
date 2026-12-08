@@ -1552,13 +1552,14 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         buttons(Triple("Change bar colors", true) { showBarColors() }, Triple("Reset look", false) {
             prefs.barBase = 0xFF2E1A47.toInt(); prefs.barColor1 = 0xFFFF4081.toInt(); prefs.barColor2 = 0xFFA855F7.toInt(); prefs.barColor3 = 0xFF3B82F6.toInt()
             prefs.barStrength = 90; prefs.barTint = 45; prefs.barEdge = 25; prefs.barRound = 100; prefs.barMotion = 0
-            prefs.barOpacity = 100; prefs.barSeed = 7; prefs.barGlassTint = 0; prefs.barSpread = 100; prefs.barDeco = 0; prefs.barDecoX = 0; prefs.barDecoY = -7
+            prefs.barOpacity = 100; prefs.barSeed = 7; prefs.barGlassTint = 0; prefs.barSpread = 100; prefs.barGlowSize = 70; prefs.barDeco = 0; prefs.barDecoX = 0; prefs.barDecoY = -7
             toast("Bar look reset")
         })
         buttons(Triple("Shuffle the glows", false) { prefs.barSeed = (1..9999).random() })
         slider("Tint the glass with Glow 1", 0, 100, prefs::barGlassTint) { if (it == 0) "Off" else "$it%" }
         slider("How solid", 10, 100, prefs::barOpacity) { "$it%" }
-        slider("Glow spread (higher blends the glows into a wide band)", 40, 300, prefs::barSpread) { "$it%" }
+        slider("Glow size", 10, 250, prefs::barGlowSize) { "$it%" }
+        slider("Glow spread (how far apart they sit)", 20, 300, prefs::barSpread) { "$it%" }
         slider("Glow strength", 30, 100, prefs::barStrength) { "$it%" }
         slider("Color over the frost (Frosted halo)", 10, 90, prefs::barTint) { "$it%" }
         slider("Soft edge", 0, 100, prefs::barEdge) { if (it == 0) "Off" else "$it%" }
