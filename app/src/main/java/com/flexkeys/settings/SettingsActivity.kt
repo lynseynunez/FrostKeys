@@ -233,18 +233,19 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
                 showsPreview = parts.any { it.showsPreview }, lineIcon = icon)
         }
         return listOf(
-            merge("looks", com.flexkeys.keyboard.Icon.SLIDERS, "Looks & style", part("looks").summary, "looks", "colors", "effects", "experimental"),
+            merge("looks", com.flexkeys.keyboard.Icon.SLIDERS, "Looks & style", part("looks").summary, "looks", "colors", "effects"),
             merge("layout", com.flexkeys.keyboard.Icon.KEYBOARD, "Keyboard layout", part("layout").summary, "layout"),
             merge("typing", com.flexkeys.keyboard.Icon.TEXT_TOOLS, "Typing & feedback", part("typing").summary, "typing", "feedback"),
             merge("extras", com.flexkeys.keyboard.Icon.AI, "GIFs, AI & clipboard",
                 { "GIFs ${onOff(prefs.gifsEnabled)} · AI ${onOff(prefs.aiEnabled)} · clipboard ${onOff(prefs.clipboardHistory)}" }, "extras", "ai", "clipboard"),
+            merge("experimental", com.flexkeys.keyboard.Icon.QUICK, "Experimental", part("experimental").summary, "experimental"),
             merge("about", com.flexkeys.keyboard.Icon.SETTINGS, "Backup, updates & privacy", { "Backup, updates, what's new, privacy" }, "backup", "about"),
         )
     }
 
     /** Which page now holds a search result's old page. */
     private fun pageFor(oldId: String): String = if (!prefs.settingsFamily) oldId else when (oldId) {
-        "colors", "effects", "experimental" -> "looks"
+        "colors", "effects" -> "looks"
         "feedback" -> "typing"
         "ai", "clipboard" -> "extras"
         "backup" -> "about"

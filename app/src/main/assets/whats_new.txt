@@ -1,4 +1,4 @@
-Settings now look like the other Sakuri apps: line icons, cards that open and close, a soft bounce, and frosted dialogs. Five short pages instead of eleven. Turn it off under About > Sakuri family style.
+Settings now look like the other Sakuri apps: line icons, cards that open and close, a soft bounce, and frosted dialogs. Six short pages instead of twelve. Turn it off under About > Sakuri family style.
 
 Typing
 • Quick insert: clipboard, emoji, phrases and shortcuts in one panel (pin it from the menu)
