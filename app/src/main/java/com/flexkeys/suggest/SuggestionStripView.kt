@@ -206,6 +206,7 @@ class SuggestionStripView(context: Context) : View(context) {
         h.painter.draw(canvas, r, radius, null, offset.x, offset.y, 0, 0f)
         val top = if (dark) 0.17f else 0.45f
         val bottom = if (dark) 0.09f else 0.30f
+        if (prefs.barGlassTint > 0) BarFill.drawPlain(canvas, r, radius, prefs.barColor1, null, prefs.barGlassTint / 100f * 0.7f)
         BarFill.drawWash(canvas, r, radius, top, bottom)
         BarFill.drawEdge(canvas, r, radius, prefs.barEdge, dp(0.9f))
     }
