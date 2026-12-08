@@ -294,7 +294,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
             cards = { listOf(clipboardCard()) }),
         Topic("experimental", "🧪", "Experimental",
             summary = { "Early design ideas to try, all off by default" },
-            cards = { listOf(experimentalCard()) }, showsPreview = true),
+            cards = { experimentalCards() }, showsPreview = true),
         Topic("backup", "💾", "Backup & sharing",
             summary = { "Save and restore settings, share your look" },
             cards = { listOf(backupCard()) }),
@@ -333,12 +333,15 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         Hit("Remove um and uh from dictation", "typing", "Typing", "voice filler"),
         Hit("Emoji size", "layout", "Size & shape", "emoji bigger smaller"),
         Hit("Quick insert", "layout", "Tools", "toolbar shortcut clipboard emoji phrases"),
-        Hit("Raised keys", "experimental", "Experimental design", "depth edge shadow thickness 3d"),
-        Hit("Suggestion bar style", "experimental", "Experimental design", "floating strip toolbar glass island split capsules dock classic"),
-        Hit("Bar fill: halo glow, frosted halo", "experimental", "Experimental design", "suggestion bar color gradient aurora bubble messages custom glow edge roundness motion"),
-        Hit("Bold key letters", "experimental", "Experimental design", "font weight heavy"),
-        Hit("Blossom keys", "experimental", "Experimental design", "sakura petal corner"),
-        Hit("Springy panels", "experimental", "Experimental design", "animation bounce motion"),
+        Hit("Raised keys", "experimental", "Keys & panels", "depth edge shadow thickness 3d"),
+        Hit("Suggestion bar style", "experimental", "Suggestion bar", "floating strip toolbar glass island split capsules dock classic"),
+        Hit("Bar fill: halo glow, frosted halo", "experimental", "Bar fill & colors", "suggestion bar color gradient aurora bubble messages custom saturation blend soft icons"),
+        Hit("Bar glows: size, spread, motion", "experimental", "Bar glows", "suggestion bar halo strength shuffle aurora"),
+        Hit("Bar shape, edge, decoration", "experimental", "Bar shape & edge", "suggestion bar roundness corner sakura heart sparkle"),
+        Hit("Soft keyboard top edge", "experimental", "Suggestion bar", "feather fade sheet edge blend"),
+        Hit("Bold key letters", "experimental", "Keys & panels", "font weight heavy"),
+        Hit("Blossom keys", "experimental", "Keys & panels", "sakura petal corner"),
+        Hit("Springy panels", "experimental", "Keys & panels", "animation bounce motion"),
         Hit("Film grain", "colors", "Glass", "noise texture"),
         Hit("Tint from my wallpaper", "colors", "Glass", "accent wallpaper colors"),
         Hit("Match my phone's corners", "layout", "Size & shape", "corner radius system widgets"),
@@ -1534,40 +1537,54 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
 
     private var pendingBackupWithPhoto = false
 
-    private fun experimentalCard() = card("Experimental design") {
-        text("Early ideas to try. Each is off until you turn it on, and any of them may change or go away. Your current look stays exactly as it is.", secondary = true)
-        toggle("Raised keys", "A light top edge and soft shadow give keys some thickness, and the letters dip when pressed", prefs::xDepth)
-        picker("Suggestion bar style", listOf("In the keyboard", "Classic floating", "Island", "Split capsules", "Dock", "Straddle"), prefs.barStyle) { prefs.floatBarStyle = it }
-        text("Island, Split capsules and Dock float above the keyboard, with a gap showing the app behind. Straddle sits across the keyboard's top edge, half over the app and half over the keys. Classic floating is the earlier version, a pane inside the keyboard's glass.", secondary = true)
-        barFillSection()
-        toggle("Bold key letters", "Heavier lettering on the keys", prefs::xBold)
-        toggle("Blossom keys", "A small faint sakura petal in the corner of every letter key", prefs::xBlossom)
-        toggle("Springy panels", "Clipboard, emoji, GIFs and other panels rise into place with a small bounce", prefs::xSpring)
+    private fun experimentalCards() = listOf(barStyleCard(), barFillCard(), barGlowCard(), barShapeCard(), keysPanelsCard())
+
+    private fun barStyleCard() = card("Suggestion bar") {
+        text("Early ideas to try. Each is off until you turn it on, and any may change or go away. Your current look stays exactly as it is.", secondary = true)
+        picker("Bar style", listOf("In the keyboard", "Classic floating", "Island", "Split capsules", "Dock", "Straddle"), prefs.barStyle) { prefs.floatBarStyle = it }
+        text("Island, Split capsules and Dock float above the keyboard. Straddle sits across its top edge. Classic floating is the earlier version.", secondary = true)
+        toggle("Soft keyboard top edge", "The keyboard's top edge fades into the app instead of ending in a line, so it blends with a soft floating bar", prefs::softSheetEdge)
     }
 
-    /** The bar's fill, same recipe as the sent bubbles in Sakuri Messages: halo glow or frosted halo, with a full set of controls. */
-    private fun LinearLayout.barFillSection() {
-        picker("Bar fill", listOf("Glass", "Halo glow", "Frosted halo", "Gradient", "Solid"), prefs.barFill) { prefs.barFill = it }
-        text("Glass is the milky frosted look of the message field in Sakuri Messages. Halo glow, Frosted halo, Gradient and Solid are the same fills your sent bubbles use in Sakuri Messages, with the same controls. Keep How solid at 100% for a bar nothing shows through: a keyboard can only fade into the app behind it, not blur it. It applies to every floating bar style, and is off (Glass) by default.", secondary = true)
+    private fun barFillCard() = card("Bar fill & colors") {
+        picker("Fill", listOf("Glass", "Halo glow", "Frosted halo", "Gradient", "Solid"), prefs.barFill) { prefs.barFill = it }
+        text("Glass is the milky look of the message field in Sakuri Messages. The others are the sent-bubble fills. A keyboard can only fade into the app behind it, not blur it, so keep How solid at 100% if you don't want it showing through.", secondary = true)
         buttons(Triple("Change bar colors", true) { showBarColors() }, Triple("Reset look", false) {
             prefs.barBase = 0xFF2E1A47.toInt(); prefs.barColor1 = 0xFFFF4081.toInt(); prefs.barColor2 = 0xFFA855F7.toInt(); prefs.barColor3 = 0xFF3B82F6.toInt()
             prefs.barStrength = 90; prefs.barTint = 45; prefs.barEdge = 25; prefs.barRound = 100; prefs.barMotion = 0
             prefs.barOpacity = 100; prefs.barSeed = 7; prefs.barGlassTint = 0; prefs.barSpread = 100; prefs.barGlowSize = 70; prefs.barDeco = 0; prefs.barDecoX = 0; prefs.barDecoY = -7
+            prefs.barSaturation = 100; prefs.barMatch = false; prefs.barSoftIcons = false
             toast("Bar look reset")
         })
-        buttons(Triple("Shuffle the glows", false) { prefs.barSeed = (1..9999).random() })
+        toggle("Blend with the keyboard", "Lets the keyboard's own blurred photo show under the colors, so the bar picks up the blossoms", prefs::barMatch)
+        toggle("Soft icons", "Icons and words in the same soft white as the key letters", prefs::barSoftIcons)
+        slider("Color saturation", 0, 100, prefs::barSaturation) { "$it%" }
         slider("Tint the glass with Glow 1", 0, 100, prefs::barGlassTint) { if (it == 0) "Off" else "$it%" }
         slider("How solid", 10, 100, prefs::barOpacity) { "$it%" }
+    }
+
+    private fun barGlowCard() = card("Bar glows") {
+        buttons(Triple("Shuffle the glows", false) { prefs.barSeed = (1..9999).random() })
         slider("Glow size", 10, 250, prefs::barGlowSize) { "$it%" }
         slider("Glow spread (how far apart they sit)", 20, 300, prefs::barSpread) { "$it%" }
         slider("Glow strength", 30, 100, prefs::barStrength) { "$it%" }
         slider("Color over the frost (Frosted halo)", 10, 90, prefs::barTint) { "$it%" }
+        segmented("Glow motion", listOf("Off", "Slow", "Medium", "Fast"), prefs.barMotion) { prefs.barMotion = it }
+    }
+
+    private fun barShapeCard() = card("Bar shape & edge") {
         slider("Soft edge", 0, 100, prefs::barEdge) { if (it == 0) "Off" else "$it%" }
         slider("Roundness", 0, 100, prefs::barRound) { "$it%" }
-        segmented("Glow motion", listOf("Off", "Slow", "Medium", "Fast"), prefs.barMotion) { prefs.barMotion = it }
         segmented("Corner decoration", listOf("None", "🌸 Sakura", "✦ Sparkle", "♥ Heart"), prefs.barDeco) { prefs.barDeco = it }
         slider("Decoration left / right", -24, 24, prefs::barDecoX) { "$it dp" }
         slider("Decoration up / down", -24, 24, prefs::barDecoY) { "$it dp" }
+    }
+
+    private fun keysPanelsCard() = card("Keys & panels") {
+        toggle("Raised keys", "A light top edge and soft shadow give keys some thickness, and the letters dip when pressed", prefs::xDepth)
+        toggle("Bold key letters", "Heavier lettering on the keys", prefs::xBold)
+        toggle("Blossom keys", "A small faint sakura petal in the corner of every letter key", prefs::xBlossom)
+        toggle("Springy panels", "Clipboard, emoji, GIFs and other panels rise into place with a small bounce", prefs::xSpring)
     }
 
     private fun showBarColors() {

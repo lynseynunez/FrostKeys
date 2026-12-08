@@ -13,6 +13,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.PointF
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -660,6 +662,9 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
         sheetRect.set(paddingLeft.toFloat(), sheetTop, (width - paddingRight).toFloat(), height + radius)
         sheetPath.reset()
         sheetPath.addRoundRect(sheetRect, radius, radius, Path.Direction.CW)
+        // Soft top edge: draw the sheet on its own layer, then fade its top rows away.
+        val softEdge = layoutPrefs.softSheetEdge && sheetTop > 0f
+        val layer = if (softEdge) canvas.saveLayer(sheetRect.left, sheetRect.top, sheetRect.right, sheetRect.bottom, null) else -1
         canvas.save()
         canvas.clipPath(sheetPath)
         drawSheetBackground(canvas)
@@ -689,7 +694,16 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
             canvas.drawRect(sheetRect, shimmerPaint)
         }
         canvas.restore()
+        if (softEdge) {
+            val fade = theme.dp(30f)
+            fadePaint.shader = LinearGradient(0f, sheetRect.top, 0f, sheetRect.top + fade, Color.BLACK, 0, Shader.TileMode.CLAMP)
+            fadePaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+            canvas.drawRect(sheetRect.left, sheetRect.top, sheetRect.right, sheetRect.top + fade, fadePaint)
+            canvas.restoreToCount(layer)
+        }
     }
+
+    private val fadePaint = Paint()
 
     override fun drawSheetBackground(canvas: Canvas) {
         backdrop.drawBlurred(canvas, 0f, 0f)

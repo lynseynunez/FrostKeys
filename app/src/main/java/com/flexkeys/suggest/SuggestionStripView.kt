@@ -187,7 +187,16 @@ class SuggestionStripView(context: Context) : View(context) {
     }
 
     private val customFill get() = prefs.barFill != com.flexkeys.suggest.BarFill.OFF && prefs.barStyle != 0
-    private val barColors get() = intArrayOf(prefs.barColor1, prefs.barColor2, prefs.barColor3)
+    private val hsvTmp = FloatArray(3)
+    /** A color with its saturation scaled by the bar's saturation setting. */
+    private fun tone(c: Int): Int {
+        val k = prefs.barSaturation.coerceIn(0, 100) / 100f
+        if (k >= 1f) return c
+        android.graphics.Color.colorToHSV(c, hsvTmp)
+        hsvTmp[1] *= k
+        return android.graphics.Color.HSVToColor(android.graphics.Color.alpha(c), hsvTmp)
+    }
+    private val barColors get() = intArrayOf(tone(prefs.barColor1), tone(prefs.barColor2), tone(prefs.barColor3))
     private val clockStart = android.os.SystemClock.uptimeMillis()
     private fun seconds() = (android.os.SystemClock.uptimeMillis() - clockStart) / 1000f
 
@@ -235,14 +244,14 @@ class SuggestionStripView(context: Context) : View(context) {
         if (fill == BarFill.FROSTED) {
             h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
             val tint = BarFill.tintCurve(prefs.barTint.coerceIn(10, 90))
-            BarFill.drawHalo(canvas, r, radius, colors, (strength * tint * opacity).coerceAtMost(1f), tint * opacity, seconds(), speed, true, seed, spread, geo, prefs.barBase, size)
+            BarFill.drawHalo(canvas, r, radius, colors, (strength * tint * opacity).coerceAtMost(1f), tint * opacity, seconds(), speed, true, seed, spread, geo, tone(prefs.barBase), size)
         } else {
             // Below full opacity the fill lays over the keyboard's own glass, so it reads as tinted glass.
-            if (opacity < 1f) h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
+            if (opacity < 1f || prefs.barMatch) h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
             when (fill) {
                 BarFill.SOLID -> BarFill.drawPlain(canvas, r, radius, colors[0], null, opacity, geo)
                 BarFill.GRADIENT -> BarFill.drawPlain(canvas, r, radius, colors[0], colors[1], opacity, geo)
-                else -> BarFill.drawHalo(canvas, r, radius, colors, strength * opacity, opacity, seconds(), speed, false, seed, spread, geo, prefs.barBase, size)
+                else -> BarFill.drawHalo(canvas, r, radius, colors, strength * opacity, if (prefs.barMatch) opacity * 0.55f else opacity, seconds(), speed, false, seed, spread, geo, tone(prefs.barBase), size)
             }
         }
         BarFill.drawEdge(canvas, r, radius, prefs.barEdge, dp(0.9f))
@@ -284,8 +293,8 @@ class SuggestionStripView(context: Context) : View(context) {
 
         val iconSize = barRect.height() * 0.5f
         // On a colored halo fill the writing is white, whatever the keyboard's own text color is.
-        val fg = if (customFill) android.graphics.Color.WHITE else t.textColor
-        val fg2 = if (customFill) com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.WHITE, 0.78f) else t.secondaryTextColor
+        val fg = if (customFill) (if (prefs.barSoftIcons) com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.WHITE, 0.86f) else android.graphics.Color.WHITE) else t.textColor
+        val fg2 = if (customFill) com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.WHITE, if (prefs.barSoftIcons) 0.6f else 0.78f) else t.secondaryTextColor
         // Menu button on the left.
         tmp.set(barRect.left, barRect.top, barRect.left + menuWidth, barRect.bottom)
         drawPressed(canvas, MENU, tmp)
