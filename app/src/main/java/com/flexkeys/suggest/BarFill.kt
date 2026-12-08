@@ -50,7 +50,7 @@ object BarFill {
      * Paints the halo over [r] (clipped to the rounded shape). [strength] and [base] are 0..1; [seconds] drives the drift.
      * For the frosted fill the caller has already drawn the blurred backdrop, so [base] is low and the glows lighter.
      */
-    fun drawHalo(canvas: Canvas, r: RectF, radius: Float, colors: IntArray, strength: Float, base: Float, seconds: Float, speed: Float, frosted: Boolean, seed: Int = 7) {
+    fun drawHalo(canvas: Canvas, r: RectF, radius: Float, colors: IntArray, strength: Float, base: Float, seconds: Float, speed: Float, frosted: Boolean, seed: Int = 7, spread: Float = 1f, geo: RectF = r) {
         if (seed != blobSeed) { blobSeed = seed; blobs = layout(seed) }
         canvas.save()
         clip.reset()
@@ -59,17 +59,17 @@ object BarFill {
         paint.shader = null
         paint.color = withAlpha(colors[0], base)
         canvas.drawRect(r, paint)
-        val reach = maxOf(r.width(), r.height())
+        val reach = maxOf(geo.width(), geo.height())
         for ((k, b) in blobs.withIndex()) {
             val phase = b.cx * 9f + b.cy * 5f + k * 1.7f
             val t = seconds * speed
             val dx = if (speed > 0f) sin(t * (0.6f + 0.22f * k) + phase) * 0.22f else 0f
             val dy = if (speed > 0f) cos(t * (0.5f + 0.19f * k) + phase * 1.3f) * 0.3f else 0f
             val swell = if (speed > 0f) 1f + 0.14f * sin(t * 0.8f + phase) else 1f
-            val cx = r.left + r.width() * (b.cx + dx)
-            val cy = r.top + r.height() * (b.cy + dy)
+            val cx = geo.left + geo.width() * (b.cx + dx)
+            val cy = geo.top + geo.height() * (b.cy + dy)
             // The Compose version's glows reach further than their nominal radius looks; 0.55 matches what Messages shows.
-            val rad = (reach * b.radius * swell * 0.55f).coerceAtLeast(1f)
+            val rad = (reach * b.radius * swell * 0.55f * spread).coerceAtLeast(1f)
             val c = colors[b.colorIndex]
             paint.shader = RadialGradient(cx, cy, rad, withAlpha(c, (b.alpha * strength).coerceIn(0f, 1f)), withAlpha(c, 0f), Shader.TileMode.CLAMP)
             canvas.drawRect(r, paint)
@@ -96,12 +96,12 @@ object BarFill {
     }
 
     /** A plain color or a two-color diagonal gradient, clipped to the rounded shape. */
-    fun drawPlain(canvas: Canvas, r: RectF, radius: Float, c1: Int, c2: Int?, alpha: Float) {
+    fun drawPlain(canvas: Canvas, r: RectF, radius: Float, c1: Int, c2: Int?, alpha: Float, geo: RectF = r) {
         canvas.save()
         clip.reset()
         clip.addRoundRect(r, radius, radius, Path.Direction.CW)
         canvas.clipPath(clip)
-        paint.shader = if (c2 == null) null else LinearGradient(r.left, r.top, r.right, r.bottom, withAlpha(c1, alpha), withAlpha(c2, alpha), Shader.TileMode.CLAMP)
+        paint.shader = if (c2 == null) null else LinearGradient(geo.left, geo.top, geo.right, geo.bottom, withAlpha(c1, alpha), withAlpha(c2, alpha), Shader.TileMode.CLAMP)
         paint.color = withAlpha(c1, alpha)
         canvas.drawRect(r, paint)
         paint.shader = null

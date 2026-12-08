@@ -1552,12 +1552,13 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         buttons(Triple("Change bar colors", true) { showBarColors() }, Triple("Reset look", false) {
             prefs.barColor1 = 0xFFFF4081.toInt(); prefs.barColor2 = 0xFFA855F7.toInt(); prefs.barColor3 = 0xFF3B82F6.toInt()
             prefs.barStrength = 90; prefs.barTint = 45; prefs.barEdge = 25; prefs.barRound = 100; prefs.barMotion = 0
-            prefs.barOpacity = 100; prefs.barSeed = 7; prefs.barGlassTint = 0; prefs.barDeco = 0; prefs.barDecoX = 0; prefs.barDecoY = -7
+            prefs.barOpacity = 100; prefs.barSeed = 7; prefs.barGlassTint = 0; prefs.barSpread = 100; prefs.barDeco = 0; prefs.barDecoX = 0; prefs.barDecoY = -7
             toast("Bar look reset")
         })
         buttons(Triple("Shuffle the glows", false) { prefs.barSeed = (1..9999).random() })
         slider("Tint the glass with Color 1", 0, 100, prefs::barGlassTint) { if (it == 0) "Off" else "$it%" }
         slider("How solid", 10, 100, prefs::barOpacity) { "$it%" }
+        slider("Glow spread (higher blends the glows into a wide band)", 40, 300, prefs::barSpread) { "$it%" }
         slider("Glow strength", 30, 100, prefs::barStrength) { "$it%" }
         slider("Color over the frost (Frosted halo)", 10, 90, prefs::barTint) { "$it%" }
         slider("Soft edge", 0, 100, prefs::barEdge) { if (it == 0) "Off" else "$it%" }
@@ -1570,17 +1571,40 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
 
     private fun showBarColors() {
         val colors = intArrayOf(prefs.barColor1, prefs.barColor2, prefs.barColor3)
+        val labels = listOf("Color 1: the base (solid, glass tint, first gradient end)", "Color 2: second glow / gradient end", "Color 3: third glow")
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20f), dp(12f), dp(20f), dp(4f))
         }
         for (i in 0 until 3) {
-            box.addView(TextView(this).apply { text = listOf("Color 1: the base (solid, glass tint, first gradient end)", "Color 2: second glow / gradient end", "Color 3: third glow")[i]; setPadding(0, dp(8f), 0, 0) })
-            box.addView(ColorPickerView(this).apply {
+            box.addView(TextView(this).apply { text = labels[i]; setPadding(0, dp(10f), 0, 0) })
+            val hex = EditText(this).apply {
+                setText(String.format("#%06X", colors[i] and 0xFFFFFF))
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+                filters = arrayOf(android.text.InputFilter.LengthFilter(7))
+                setSingleLine()
+            }
+            val wheel = ColorWheelView(this).apply {
                 color = colors[i]
-                ringColor = 0xFF888888.toInt()
-                onColorChanged = { colors[i] = it or 0xFF000000.toInt() }
+                onColorChanged = {
+                    colors[i] = it or 0xFF000000.toInt()
+                    val t = String.format("#%06X", colors[i] and 0xFFFFFF)
+                    if (hex.text.toString() != t) hex.setText(t)
+                }
+            }
+            hex.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+                override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    val v = s.toString().trim().removePrefix("#")
+                    if (v.length == 6 && v.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) {
+                        val c = (0xFF000000L or v.toLong(16)).toInt()
+                        if (c != colors[i]) { colors[i] = c; wheel.color = c }
+                    }
+                }
             })
+            box.addView(wheel)
+            box.addView(hex)
         }
         dialogBuilder()
             .setTitle("Bar colors")

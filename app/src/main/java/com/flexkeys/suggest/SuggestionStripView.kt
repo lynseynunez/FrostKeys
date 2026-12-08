@@ -191,6 +191,9 @@ class SuggestionStripView(context: Context) : View(context) {
     private val clockStart = android.os.SystemClock.uptimeMillis()
     private fun seconds() = (android.os.SystemClock.uptimeMillis() - clockStart) / 1000f
 
+    /** While drawing split capsules, the whole bar's shape: both capsules take their glow from one shared band. */
+    private var fillGeo: RectF? = null
+
     private fun pane(canvas: Canvas, h: GlassHost, r: RectF, tint: Int, shadow: Float, rimOn: Boolean = true) {
         val radius = r.height() / 2f * (if (customFill) prefs.barRound.coerceIn(0, 100) / 100f else 1f)
         if (customFill) { halo(canvas, h, r, radius, shadow); return }
@@ -218,6 +221,8 @@ class SuggestionStripView(context: Context) : View(context) {
         val opacity = prefs.barOpacity.coerceIn(10, 100) / 100f
         val strength = prefs.barStrength.coerceIn(30, 100) / 100f
         val seed = prefs.barSeed
+        val spread = prefs.barSpread.coerceIn(40, 300) / 100f
+        val geo = fillGeo ?: r
         val speed = BarFill.motionSpeed(prefs.barMotion)
         // A soft colored lift under the bar (never a black drop shadow), only while the fill is solid enough to need one.
         for (i in 3 downTo 1) {
@@ -229,14 +234,14 @@ class SuggestionStripView(context: Context) : View(context) {
         if (fill == BarFill.FROSTED) {
             h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
             val tint = BarFill.tintCurve(prefs.barTint.coerceIn(10, 90))
-            BarFill.drawHalo(canvas, r, radius, colors, (strength * tint * opacity).coerceAtMost(1f), tint * opacity, seconds(), speed, true, seed)
+            BarFill.drawHalo(canvas, r, radius, colors, (strength * tint * opacity).coerceAtMost(1f), tint * opacity, seconds(), speed, true, seed, spread, geo)
         } else {
             // Below full opacity the fill lays over the keyboard's own glass, so it reads as tinted glass.
             if (opacity < 1f) h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
             when (fill) {
-                BarFill.SOLID -> BarFill.drawPlain(canvas, r, radius, colors[0], null, opacity)
-                BarFill.GRADIENT -> BarFill.drawPlain(canvas, r, radius, colors[0], colors[1], opacity)
-                else -> BarFill.drawHalo(canvas, r, radius, colors, strength * opacity, opacity, seconds(), speed, false, seed)
+                BarFill.SOLID -> BarFill.drawPlain(canvas, r, radius, colors[0], null, opacity, geo)
+                BarFill.GRADIENT -> BarFill.drawPlain(canvas, r, radius, colors[0], colors[1], opacity, geo)
+                else -> BarFill.drawHalo(canvas, r, radius, colors, strength * opacity, opacity, seconds(), speed, false, seed, spread, geo)
             }
         }
         BarFill.drawEdge(canvas, r, radius, prefs.barEdge, dp(0.9f))
@@ -264,11 +269,13 @@ class SuggestionStripView(context: Context) : View(context) {
             STYLE_STRADDLE -> pane(canvas, h, barRect,
                 com.flexkeys.theme.GlassTheme.withAlpha(if (t.dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE, 0.38f), 1f)
             STYLE_SPLIT -> {
-                // Two capsules: the menu button, and everything else.
+                // Two capsules: the menu button, and everything else. They share one fill band, so a halo flows across both.
+                fillGeo = barRect
                 tmp.set(barRect.left, barRect.top, barRect.left + menuWidth, barRect.bottom)
                 pane(canvas, h, tmp, veil, 0.7f)
                 tmp.set(contentLeftEdge(), barRect.top, barRect.right, barRect.bottom)
                 pane(canvas, h, tmp, veil, 0.7f)
+                fillGeo = null
             }
             STYLE_DOCK -> pane(canvas, h, barRect,
                 com.flexkeys.theme.GlassTheme.withAlpha(if (t.dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE, 0.45f), 1.2f, rimOn = false)
