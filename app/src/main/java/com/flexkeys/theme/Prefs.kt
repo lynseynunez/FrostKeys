@@ -154,6 +154,8 @@ class Prefs private constructor(context: Context) {
     var refractionStrength by int(KEY_REFRACTION_STRENGTH, 55)
     /** 0: soft water droplets (default), 1: the crisp glass look. */
     var refractionStyle by int(KEY_REFRACTION_STYLE, 0)
+    /** Settings screens in the style shared with the other Sakuri apps (default), or the earlier classic style. */
+    var settingsFamily by bool(KEY_SETTINGS_FAMILY, true)
     /** Experimental design options (Settings > Experimental). All off by default. */
     var xDepth by bool(KEY_X_DEPTH, false)
     var xFloatBar by bool(KEY_X_FLOAT_BAR, false)
@@ -333,6 +335,7 @@ class Prefs private constructor(context: Context) {
         const val KEY_SPOTLIGHT_PALETTE = "spotlight_palette"
         const val KEY_SPOTLIGHT_COLORS = "spotlight_colors"
         const val KEY_SPOTLIGHT_CYCLE = "spotlight_cycle"
+        const val KEY_SETTINGS_FAMILY = "settings_family"
         const val KEY_X_DEPTH = "x_depth"
         const val KEY_X_FLOAT_BAR = "x_float_bar"
         const val KEY_X_BOLD = "x_bold"

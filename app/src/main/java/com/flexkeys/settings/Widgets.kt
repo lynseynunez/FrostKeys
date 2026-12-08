@@ -15,16 +15,20 @@ import com.flexkeys.theme.GlassBackdrop
 import com.flexkeys.theme.GlassTheme
 
 /** Colors shared by the settings widgets. */
-class SettingsPalette(val dark: Boolean, accent: Int) {
-    val accent = accent or 0xFF000000.toInt()
-    val onAccent = if (GlassTheme.luminance(this.accent) > 0.6f) 0xFF111318.toInt() else Color.WHITE
-    val text = if (dark) 0xFFF2F4F8.toInt() else 0xFF111318.toInt()
-    val secondary = if (dark) 0xFFA3A9B6.toInt() else 0xFF5B6170.toInt()
-    val card = if (dark) 0x1FFFFFFF else 0xA6FFFFFF.toInt()
-    val cardBorder = if (dark) 0x26FFFFFF else 0xD9FFFFFF.toInt()
+class SettingsPalette(val dark: Boolean, accent: Int, val family: Boolean = false) {
+    /** The family style (shared with the other Sakuri apps) is always the dark violet glass, with a pink accent and white main buttons. */
+    val accent = (if (family) 0xFFFF4081.toInt() else accent) or 0xFF000000.toInt()
+    val onAccent = if (family) Color.WHITE else if (GlassTheme.luminance(this.accent) > 0.6f) 0xFF111318.toInt() else Color.WHITE
+    val text = if (family) 0xFFF2F0FA.toInt() else if (dark) 0xFFF2F4F8.toInt() else 0xFF111318.toInt()
+    val secondary = if (family) 0xFFC4C4C9.toInt() else if (dark) 0xFFA3A9B6.toInt() else 0xFF5B6170.toInt()
+    val card = if (family) 0x1AFFFFFF else if (dark) 0x1FFFFFFF else 0xA6FFFFFF.toInt()
+    val cardBorder = if (family) 0x0FFFFFFF else if (dark) 0x26FFFFFF else 0xD9FFFFFF.toInt()
     val track = if (dark) 0x33FFFFFF else 0x1F111318
     val tonal = if (dark) 0x26FFFFFF else 0x14111318
-    val scrim = if (dark) 0x80000000.toInt() else 0x66FFFFFF
+    val scrim = if (family) 0x990B0B12.toInt() else if (dark) 0x80000000.toInt() else 0x66FFFFFF
+    /** The main button: white with dark text in the family style, the accent color otherwise. */
+    val primary = if (family) Color.WHITE else this.accent
+    val onPrimary = if (family) 0xFF1B1830.toInt() else onAccent
 }
 
 private fun View.dp(v: Float) = v * resources.displayMetrics.density
@@ -72,10 +76,10 @@ class PillButton(context: Context, label: String, private val primary: Boolean, 
 
     override fun onDraw(canvas: Canvas) {
         rect.set(0f, dp(2f), width.toFloat(), height - dp(2f))
-        fill.color = if (primary) palette.accent else palette.tonal
+        fill.color = if (primary) palette.primary else palette.tonal
         if (pressedNow) fill.alpha = (fill.alpha * 0.7f).toInt()
         canvas.drawRoundRect(rect, rect.height() / 2, rect.height() / 2, fill)
-        textPaint.color = if (primary) palette.onAccent else palette.text
+        textPaint.color = if (primary) palette.onPrimary else palette.text
         textPaint.textSize = dp(15f)
         val fm = textPaint.fontMetrics
         canvas.drawText(label, rect.centerX(), rect.centerY() - (fm.ascent + fm.descent) / 2, textPaint)

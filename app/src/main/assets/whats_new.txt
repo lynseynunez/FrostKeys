@@ -1,0 +1,17 @@
+Settings now look like the other Sakuri apps: line icons, cards that open and close, a soft bounce, and frosted dialogs. Five short pages instead of eleven. Turn it off under About > Sakuri family style.
+
+Typing
+• Quick insert: clipboard, emoji, phrases and shortcuts in one panel (pin it from the menu)
+• Space after a tapped suggestion can be turned off
+• Free cursor: drag the space bar up and down as well as sideways
+• Remove um and uh from dictation, offline
+• Emoji size slider
+• "us" no longer turns into "US"
+
+Looks
+• Experimental: raised keys, floating suggestion bar, bold letters, blossom keys, springy panels
+• Sakuri lens refraction style, plus Sakuri Night, Midnight Ice, Rose Noir and Sakuri Frost looks
+• Film grain, wallpaper tint, and matching your phone's corner roundness
+
+Backup
+• Automatic weekly backup into a folder you choose, keeping the newest four

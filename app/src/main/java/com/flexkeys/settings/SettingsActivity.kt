@@ -75,8 +75,8 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         super.onCreate(savedInstanceState)
         Diagnostics.installCrashHandler(this)
         prefs = Prefs.get(this)
-        systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        palette = SettingsPalette(systemDark, prefs.accentColor)
+        systemDark = prefs.settingsFamily || (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        palette = SettingsPalette(systemDark, prefs.accentColor, prefs.settingsFamily)
         drawBehindStatusBar()
         setContentView(buildPage())
         prefs.sp.registerOnSharedPreferenceChangeListener(this)
@@ -110,6 +110,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
                 preview.reloadPhoto()
                 loadPagePhoto()
             }
+            Prefs.KEY_SETTINGS_FAMILY -> recreate()
             Prefs.KEY_ACCENT -> {
                 applyAccent()
                 applyKeyboardTheme()
@@ -208,14 +209,49 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         val advancedHint: String = "",
         val advanced: () -> List<View> = { emptyList() },
         val showsPreview: Boolean = false,
+        val lineIcon: com.flexkeys.keyboard.Icon? = null,
     )
 
     private val typingEffectNames = listOf("Off", "Sparkles", "Ripple", "Warp speed", "Glow bloom", "Ink splash", "Firecracker", "Paint splatter", "Key spotlight", "Sakura petals", "Sakura + spotlight")
     private val glassAnimationNames = listOf("Off", "Aurora", "Light flow", "Bubbles", "Starlight", "Rain", "Fireflies", "Waves", "Sakura petals")
 
+    private fun dialogBuilder(): AlertDialog.Builder = if (prefs.settingsFamily) FamilyDialogBuilder(this) else AlertDialog.Builder(this)
+
     private fun onOff(value: Boolean) = if (value) "on" else "off"
 
-    private fun topics(): List<Topic> = listOf(
+    /** The pages. In the family style the eleven classic pages fold into five, like the other Sakuri apps' short lists. */
+    private fun topics(): List<Topic> {
+        val base = classicTopics()
+        if (!prefs.settingsFamily) return base
+        fun part(id: String) = base.first { it.id == id }
+        fun merge(id: String, icon: com.flexkeys.keyboard.Icon, title: String, summary: () -> String, vararg ids: String): Topic {
+            val parts = ids.map { part(it) }
+            return Topic(id, "", title, summary,
+                cards = { parts.flatMap { it.cards() } },
+                advancedHint = parts.map { it.advancedHint }.filter { it.isNotEmpty() }.joinToString(", "),
+                advanced = { parts.flatMap { it.advanced() } },
+                showsPreview = parts.any { it.showsPreview }, lineIcon = icon)
+        }
+        return listOf(
+            merge("looks", com.flexkeys.keyboard.Icon.SLIDERS, "Looks & style", part("looks").summary, "looks", "colors", "effects", "experimental"),
+            merge("layout", com.flexkeys.keyboard.Icon.KEYBOARD, "Keyboard layout", part("layout").summary, "layout"),
+            merge("typing", com.flexkeys.keyboard.Icon.TEXT_TOOLS, "Typing & feedback", part("typing").summary, "typing", "feedback"),
+            merge("extras", com.flexkeys.keyboard.Icon.AI, "GIFs, AI & clipboard",
+                { "GIFs ${onOff(prefs.gifsEnabled)} · AI ${onOff(prefs.aiEnabled)} · clipboard ${onOff(prefs.clipboardHistory)}" }, "extras", "ai", "clipboard"),
+            merge("about", com.flexkeys.keyboard.Icon.SETTINGS, "Backup, updates & privacy", { "Backup, updates, what's new, privacy" }, "backup", "about"),
+        )
+    }
+
+    /** Which page now holds a search result's old page. */
+    private fun pageFor(oldId: String): String = if (!prefs.settingsFamily) oldId else when (oldId) {
+        "colors", "effects", "experimental" -> "looks"
+        "feedback" -> "typing"
+        "ai", "clipboard" -> "extras"
+        "backup" -> "about"
+        else -> oldId
+    }
+
+    private fun classicTopics(): List<Topic> = listOf(
         Topic("looks", "🖼️", "Looks",
             summary = {
                 val active = (Looks.builtIn + Looks.parse(prefs.myLooks)).firstOrNull { Looks.isActive(prefs, it) }
@@ -390,6 +426,15 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         topics().firstOrNull { it.id == id }?.let { showTopic(it) }
     }
 
+    /** For the smoke test: opens every card on the page, so each card's settings get built. */
+    internal fun openAllCardsForTest() {
+        fun walk(v: View) {
+            if (v is CollapsibleCard) v.setOpen(true, animate = false)
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(list)
+    }
+
     /** For the smoke test: back to the home list. */
     internal fun openHomeForTest() = showHome()
 
@@ -421,7 +466,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
                 results.addView(card().apply { text("Nothing matches \"$query\".", secondary = true) })
             }
             for (hit in hits.take(12)) {
-                val topic = all.first { it.id == hit.topic }
+                val topic = all.first { it.id == pageFor(hit.topic) }
                 results.addView(card().apply {
                     setPadding(dp(20f), dp(12f), dp(20f), dp(12f))
                     addView(TextView(context).apply {
@@ -519,7 +564,12 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
                 typeface = Typeface.create("sans-serif", Typeface.BOLD)
             })
         })
-        for (c in topic.cards()) list.addView(c)
+        val pageCards = topic.cards()
+        for (c in pageCards) list.addView(c)
+        // Cards are closed until opened, except the ones left open before, the one asked for, and a page with only one card.
+        for (c in pageCards) {
+            if (c is CollapsibleCard && (pageCards.size == 1 || c.title in openCards || c.title == focus)) c.setOpen(true, animate = false)
+        }
 
         val advancedCards = topic.advanced()
         var advancedBox: LinearLayout? = null
@@ -529,6 +579,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
                 visibility = View.GONE
             }
             advancedCards.forEach { box.addView(it) }
+            advancedCards.forEach { c -> if (c is CollapsibleCard && (c.title in openCards || c.title == focus)) c.setOpen(true, animate = false) }
             advancedBox = box
             val arrow = TextView(this).apply {
                 text = "⌄"
@@ -565,6 +616,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         if (focus != null) {
             val target = list.findViewWithTag<View>(focus)
             if (target != null) {
+                (target as? CollapsibleCard)?.setOpen(true, notify = true, animate = false)
                 if (advancedBox != null && target.parent === advancedBox) advancedBox.visibility = View.VISIBLE
                 list.postDelayed({
                     var y = 0
@@ -592,15 +644,21 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
-        addView(TextView(context).apply {
-            text = topic.icon
-            gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(14f).toFloat()
-                setColor(palette.tonal)
-            }
-        }, LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginEnd = dp(14f) })
+        val tile = GradientDrawable().apply {
+            cornerRadius = dp(14f).toFloat()
+            setColor(palette.tonal)
+        }
+        if (topic.lineIcon != null) {
+            addView(LineIconView(context, topic.lineIcon, palette.text).apply { background = tile },
+                LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginEnd = dp(14f) })
+        } else {
+            addView(TextView(context).apply {
+                text = topic.icon
+                gravity = Gravity.CENTER
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                background = tile
+            }, LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginEnd = dp(14f) })
+        }
         val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(TextView(context).apply {
             text = topic.title
@@ -624,6 +682,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         })
         isClickable = true
         setOnClickListener { showTopic(topic) }
+        if (prefs.settingsFamily) bounceOnPress()
     }
 
     @Deprecated("Deprecated in Java")
@@ -709,7 +768,21 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     }
 
     /** A card with a title. Each topic page shows its cards open, so nothing needs unfolding. */
-    private fun card(title: String, build: LinearLayout.() -> Unit): View = card().apply {
+    /** Cards the user left open, remembered while the app runs so a page that redraws keeps them open. */
+    private val openCards: MutableSet<String> get() = openCardMemory
+
+    private fun card(title: String, build: LinearLayout.() -> Unit): View {
+        if (!prefs.settingsFamily) return classicCard(title, build)
+        return CollapsibleCard(this, title, palette, build) { name, open ->
+            if (open) openCards.add(name) else openCards.remove(name)
+        }.apply {
+            tag = title
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(12f) }
+        }
+    }
+
+    private fun classicCard(title: String, build: LinearLayout.() -> Unit): View = card().apply {
         tag = title
         addView(TextView(context).apply {
             text = title
@@ -800,7 +873,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         val button = PillButton(context, options[current], false, palette)
         accentViews.add(button)
         button.onClick = {
-            AlertDialog.Builder(this@SettingsActivity)
+            dialogBuilder()
                 .setTitle(title)
                 .setSingleChoiceItems(options.toTypedArray(), current) { dialog, which ->
                     current = which
@@ -831,7 +904,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     }
 
     private fun applyAccent() {
-        palette = SettingsPalette(systemDark, prefs.accentColor)
+        palette = SettingsPalette(systemDark, prefs.accentColor, prefs.settingsFamily)
         for (v in accentViews) {
             when (v) {
                 is PillButton -> v.palette = palette
@@ -955,7 +1028,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
             filters = arrayOf(android.text.InputFilter.LengthFilter(24))
             setPadding(dp(24f), dp(16f), dp(24f), dp(8f))
         }
-        AlertDialog.Builder(this)
+        dialogBuilder()
             .setTitle("Name this look")
             .setView(input)
             .setPositiveButton("Save") { _, _ ->
@@ -1118,7 +1191,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     private fun showAccentLanguages() {
         val groups = com.flexkeys.layout.AccentSets.names
         val chosen = prefs.accentSets.split(',').map { it.trim() }.toMutableSet()
-        AlertDialog.Builder(this)
+        dialogBuilder()
             .setTitle("Accent languages")
             .setMultiChoiceItems(groups.map { it.second }.toTypedArray(), BooleanArray(groups.size) { groups[it].first in chosen }) { _, i, on ->
                 if (on) chosen.add(groups[i].first) else chosen.remove(groups[i].first)
@@ -1392,7 +1465,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
                 onColorChanged = { colors[i] = it or 0xFF000000.toInt() }
             })
         }
-        AlertDialog.Builder(this)
+        dialogBuilder()
             .setTitle("Spotlight colors")
             .setView(ScrollView(this).apply { addView(box) })
             .setPositiveButton("Save") { _, _ ->
@@ -1472,7 +1545,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     private fun backupCard() = card("Backup & sharing") {
         text("Save your settings, learned words, phrases, pinned clipboard items and favorite GIFs to a file, and restore them after reinstalling or on another phone. API keys are never included, and only what you pinned from the clipboard (never the rest of its history).", secondary = true)
         buttons(Triple("Export backup", true) {
-            AlertDialog.Builder(this@SettingsActivity)
+            dialogBuilder()
                 .setMessage("Include your background photo and stickers in the backup? This can make the file large.")
                 .setPositiveButton("With images") { _, _ -> startExport(true) }
                 .setNegativeButton("Without") { _, _ -> startExport(false) }
@@ -1550,7 +1623,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
             if (ThemeShare.isThemeCode(clip)) setText(clip)
             setSingleLine(true)
         }
-        AlertDialog.Builder(this)
+        dialogBuilder()
             .setTitle("Apply a theme code")
             .setView(input)
             .setPositiveButton("Apply") { _, _ ->
@@ -1571,7 +1644,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
             "Crashes are always saved on this phone too. Nothing is ever sent anywhere.", secondary = true)
         buttons(Triple("Show report", false) {
             val report = Diagnostics.report(this@SettingsActivity)
-            AlertDialog.Builder(this@SettingsActivity)
+            dialogBuilder()
                 .setTitle("Typing report")
                 .setMessage(report)
                 .setPositiveButton("Copy") { _, _ ->
@@ -1592,7 +1665,19 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         // CI writes the commit into assets/build_id.txt, so you can tell which build is installed.
         val build = try { assets.open("build_id.txt").bufferedReader().use { it.readText().trim().take(7) } } catch (e: Exception) { "local" }
         text("Build $build", secondary = true)
-        buttons(Triple("Check for updates", true) { checkForUpdates(build) })
+        buttons(Triple("Check for updates", true) { checkForUpdates(build) }, Triple("What's new", false) { showWhatsNew() })
+        toggle("Sakuri family style", "Settings look like Sakuri Messages and Calendar. Turn off for the classic style.", prefs::settingsFamily)
+    }
+
+    private fun showWhatsNew() {
+        val notes = try { assets.open("whats_new.txt").bufferedReader().use { it.readText().trim() } } catch (e: Exception) { "No notes in this build." }
+        val body = TextView(this).apply {
+            text = notes
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(if (prefs.settingsFamily) 0xFFF2F0FA.toInt() else Color.DKGRAY)
+            setPadding(dp(22f), dp(8f), dp(22f), dp(8f))
+        }
+        dialogBuilder().setTitle("What's new").setView(ScrollView(this).apply { addView(body) }).setPositiveButton("Close", null).show()
     }
 
     /** Looks for a newer test build first (installable right here), then for a newer numbered release. */
@@ -1604,7 +1689,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
                 installedBuild != "local" && !commit.equals(installedBuild, ignoreCase = true)
             if (newTest) {
                 val mb = if (test.sizeBytes > 0) " (${"%.1f".format(test.sizeBytes / 1_048_576.0)} MB)" else ""
-                AlertDialog.Builder(this)
+                dialogBuilder()
                     .setTitle("A newer build is available")
                     .setMessage("You have build $installedBuild. The newest is $commit$mb.\n\nSakuriKey will download it, then Android asks you to confirm the install.")
                     .setPositiveButton("Download and install") { _, _ ->
@@ -1618,7 +1703,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
                 when {
                     r.error != null && test.error == null && test.commit != null -> toast("You're up to date")
                     r.error != null -> toast(r.error)
-                    r.newer -> AlertDialog.Builder(this)
+                    r.newer -> dialogBuilder()
                         .setMessage("Version ${r.latest} is available." + if (r.notes.isNotEmpty()) "\n\n${r.notes}" else "")
                         .setPositiveButton("Open download page") { _, _ ->
                             startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(r.url)))
@@ -1647,7 +1732,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     }
 
     private fun confirm(message: String, onConfirm: () -> Unit) {
-        AlertDialog.Builder(this)
+        dialogBuilder()
             .setMessage(message)
             .setPositiveButton("OK") { _, _ -> onConfirm() }
             .setNegativeButton("Cancel", null)
@@ -1726,6 +1811,9 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
     private companion object {
+        /** Titles of the cards left open, kept for as long as the app process lives. */
+        val openCardMemory = HashSet<String>()
+
         const val REQUEST_PHOTO = 1
         const val REQUEST_EXPORT = 2
         const val REQUEST_IMPORT = 3
