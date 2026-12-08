@@ -163,6 +163,17 @@ class Prefs private constructor(context: Context) {
     var floatBarStyle by int(KEY_BAR_STYLE, -1)
     /** 0 inside the keyboard (default), 1 classic floating pane, 2 island, 3 split capsules, 4 dock, 5 straddle. Styles 2 to 4 float above the keyboard's glass; 5 sits across its top edge. */
     val barStyle: Int get() = floatBarStyle.let { if (it >= 0) it else if (xFloatBar) 1 else 0 }
+    /** Look of the suggestion bar's fill (Settings > Experimental): 0 the keyboard's own glass (default), 1 halo glow, 2 frosted halo. */
+    var barFill by int(KEY_BAR_FILL, 0)
+    var barColor1 by int(KEY_BAR_COLOR1, 0xFFFF4081.toInt())
+    var barColor2 by int(KEY_BAR_COLOR2, 0xFFA855F7.toInt())
+    var barColor3 by int(KEY_BAR_COLOR3, 0xFF3B82F6.toInt())
+    var barStrength by int(KEY_BAR_STRENGTH, 90)
+    var barTint by int(KEY_BAR_TINT, 45)
+    var barEdge by int(KEY_BAR_EDGE, 25)
+    var barRound by int(KEY_BAR_ROUND, 100)
+    /** Halo glows drift like an aurora: 0 off, 1 slow, 2 medium, 3 fast. */
+    var barMotion by int(KEY_BAR_MOTION, 0)
     var xBold by bool(KEY_X_BOLD, false)
     var xSpring by bool(KEY_X_SPRING, false)
     var xBlossom by bool(KEY_X_BLOSSOM, false)
@@ -343,6 +354,15 @@ class Prefs private constructor(context: Context) {
         const val KEY_X_DEPTH = "x_depth"
         const val KEY_X_FLOAT_BAR = "x_float_bar"
         const val KEY_BAR_STYLE = "bar_style"
+        const val KEY_BAR_FILL = "bar_fill"
+        const val KEY_BAR_COLOR1 = "bar_color1"
+        const val KEY_BAR_COLOR2 = "bar_color2"
+        const val KEY_BAR_COLOR3 = "bar_color3"
+        const val KEY_BAR_STRENGTH = "bar_strength"
+        const val KEY_BAR_TINT = "bar_tint"
+        const val KEY_BAR_EDGE = "bar_edge"
+        const val KEY_BAR_ROUND = "bar_round"
+        const val KEY_BAR_MOTION = "bar_motion"
         const val KEY_X_BOLD = "x_bold"
         const val KEY_X_SPRING = "x_spring"
         const val KEY_X_BLOSSOM = "x_blossom"
@@ -393,7 +413,7 @@ class Prefs private constructor(context: Context) {
             KEY_GLASS_OPACITY, KEY_BLUR, KEY_GRADIENT, KEY_STYLE, KEY_FONT_FAMILY, KEY_SPACE_EMBLEM,
             KEY_SPACE_GLASS, KEY_SPACE_STYLE, KEY_EMBLEM_SIZE, KEY_PHOTO_ZOOM, KEY_PHOTO_PAN_X, KEY_PHOTO_PAN_Y,
             KEY_ADAPT_TINT, KEY_PHOTO_LUMA, KEY_REFRACTION, KEY_REFRACTION_STRENGTH, KEY_REFRACTION_STYLE, KEY_LIQUID_SPACE, KEY_PRESS_STYLE, KEY_PHOTO_ACCENT,
-            KEY_GRAIN, KEY_MATCH_CORNERS, KEY_WALLPAPER_TINT, KEY_X_DEPTH, KEY_X_FLOAT_BAR, KEY_BAR_STYLE, KEY_X_BOLD, KEY_X_BLOSSOM,
+            KEY_GRAIN, KEY_MATCH_CORNERS, KEY_WALLPAPER_TINT, KEY_X_DEPTH, KEY_X_FLOAT_BAR, KEY_BAR_STYLE, KEY_BAR_FILL, KEY_BAR_COLOR1, KEY_BAR_COLOR2, KEY_BAR_COLOR3, KEY_BAR_STRENGTH, KEY_BAR_TINT, KEY_BAR_EDGE, KEY_BAR_ROUND, KEY_BAR_MOTION, KEY_X_BOLD, KEY_X_BLOSSOM,
         )
 
         @Volatile private var instance: Prefs? = null

@@ -1,0 +1,99 @@
+package com.flexkeys.suggest
+
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * The suggestion bar's optional "halo" fill, the same recipe as the sent chat bubbles in Sakuri Messages:
+ * a base color with soft radial glows of three colors laid over it, an optional frosted wash, and a soft
+ * light-catching edge instead of a hard outline.
+ */
+object BarFill {
+    const val OFF = 0
+    const val HALO = 1
+    const val FROSTED = 2
+
+    /** One glow: position and size as fractions of the shape, which of the three colors, and its strength. */
+    class Blob(val cx: Float, val cy: Float, val radius: Float, val colorIndex: Int, val alpha: Float)
+
+    /** The same seed always gives the same layout, so the bar doesn't change between redraws. */
+    fun layout(seed: Int): List<Blob> {
+        val random = java.util.Random(seed.toLong() * 7919L + 13L)
+        val order = mutableListOf(0, 1, 2).apply { shuffle(random) }
+        return List(4) { i ->
+            if (i < 3) Blob((i + 0.5f) / 3f + (random.nextFloat() - 0.5f) * 0.16f, 0.5f + (random.nextFloat() - 0.5f) * 0.9f,
+                0.42f + random.nextFloat() * 0.3f, order[i], 0.85f + random.nextFloat() * 0.15f)
+            else Blob(-0.15f + random.nextFloat() * 1.3f, -0.15f + random.nextFloat() * 1.3f,
+                0.4f + random.nextFloat() * 0.3f, order[random.nextInt(3)], 0.6f + random.nextFloat() * 0.2f)
+        }
+    }
+
+    fun motionSpeed(level: Int): Float = when (level) { 1 -> 0.35f; 2 -> 0.7f; 3 -> 1.3f; else -> 0f }
+
+    private val blobs = layout(7)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val clip = Path()
+    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+    /**
+     * Paints the halo over [r] (clipped to the rounded shape). [strength] and [base] are 0..1; [seconds] drives the drift.
+     * For the frosted fill the caller has already drawn the blurred backdrop, so [base] is low and the glows lighter.
+     */
+    fun drawHalo(canvas: Canvas, r: RectF, radius: Float, colors: IntArray, strength: Float, base: Float, seconds: Float, speed: Float, frosted: Boolean) {
+        canvas.save()
+        clip.reset()
+        clip.addRoundRect(r, radius, radius, Path.Direction.CW)
+        canvas.clipPath(clip)
+        paint.shader = null
+        paint.color = withAlpha(colors[0], base)
+        canvas.drawRect(r, paint)
+        val reach = maxOf(r.width(), r.height())
+        for ((k, b) in blobs.withIndex()) {
+            val phase = b.cx * 9f + b.cy * 5f + k * 1.7f
+            val t = seconds * speed
+            val dx = if (speed > 0f) sin(t * (0.6f + 0.22f * k) + phase) * 0.22f else 0f
+            val dy = if (speed > 0f) cos(t * (0.5f + 0.19f * k) + phase * 1.3f) * 0.3f else 0f
+            val swell = if (speed > 0f) 1f + 0.14f * sin(t * 0.8f + phase) else 1f
+            val cx = r.left + r.width() * (b.cx + dx)
+            val cy = r.top + r.height() * (b.cy + dy)
+            // The Compose version's glows reach further than their nominal radius looks; 0.55 matches what Messages shows.
+            val rad = (reach * b.radius * swell * 0.55f).coerceAtLeast(1f)
+            val c = colors[b.colorIndex]
+            paint.shader = RadialGradient(cx, cy, rad, withAlpha(c, (b.alpha * strength).coerceIn(0f, 1f)), withAlpha(c, 0f), Shader.TileMode.CLAMP)
+            canvas.drawRect(r, paint)
+        }
+        if (frosted) {
+            // The milky top wash glass has, so frost reads as frost.
+            paint.shader = LinearGradient(0f, r.top, 0f, r.bottom, withAlpha(Color.WHITE, 0.15f), withAlpha(Color.WHITE, 0.07f), Shader.TileMode.CLAMP)
+            canvas.drawRect(r, paint)
+        }
+        paint.shader = null
+        canvas.restore()
+    }
+
+    /** The thin edge that catches light in one corner and fades, in place of a hard outline. [percent] is 0..100 (50 = full). */
+    fun drawEdge(canvas: Canvas, r: RectF, radius: Float, percent: Int, strokePx: Float) {
+        val e = percent / 50f
+        if (e <= 0f) return
+        edgePaint.strokeWidth = strokePx
+        edgePaint.shader = LinearGradient(r.left, r.top, r.right, r.bottom,
+            intArrayOf(withAlpha(Color.WHITE, (0.40f * e).coerceIn(0f, 1f)), withAlpha(Color.WHITE, (0.05f * e).coerceIn(0f, 1f)), withAlpha(Color.WHITE, (0.15f * e).coerceIn(0f, 1f))),
+            null, Shader.TileMode.CLAMP)
+        val h = strokePx / 2f
+        canvas.drawRoundRect(r.left + h, r.top + h, r.right - h, r.bottom - h, radius, radius, edgePaint)
+        edgePaint.shader = null
+    }
+
+    /** Frost tint curve from Messages: keeps the low end clear and reaches nearly solid at the top. */
+    fun tintCurve(percent: Int): Float { val raw = percent / 100f; return raw * raw * 0.6f + raw * 0.4f }
+
+    private fun withAlpha(c: Int, a: Float) = (c and 0x00FFFFFF) or ((a.coerceIn(0f, 1f) * 255f).toInt() shl 24)
+}

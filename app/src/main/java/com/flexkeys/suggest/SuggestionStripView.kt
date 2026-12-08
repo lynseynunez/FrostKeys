@@ -186,11 +186,40 @@ class SuggestionStripView(context: Context) : View(context) {
         canvas.restore()
     }
 
+    private val customFill get() = prefs.barFill != com.flexkeys.suggest.BarFill.OFF && prefs.barStyle != 0
+    private val barColors get() = intArrayOf(prefs.barColor1, prefs.barColor2, prefs.barColor3)
+    private val clockStart = android.os.SystemClock.uptimeMillis()
+    private fun seconds() = (android.os.SystemClock.uptimeMillis() - clockStart) / 1000f
+
     private fun pane(canvas: Canvas, h: GlassHost, r: RectF, tint: Int, shadow: Float, rimOn: Boolean = true) {
-        val radius = r.height() / 2f
+        val radius = r.height() / 2f * (if (customFill) prefs.barRound.coerceIn(0, 100) / 100f else 1f)
+        if (customFill) { halo(canvas, h, r, radius, shadow); return }
         if (shadow > 0f) drawShadow(canvas, r, radius, shadow)
         h.painter.draw(canvas, r, radius, null, offset.x, offset.y, tint, 0f)
         if (rimOn) drawRim(canvas, r, radius, h.theme.dark)
+    }
+
+    /** The Halo glow / Frosted halo fill, with a soft colored shadow and a soft edge instead of a hard outline. */
+    private fun halo(canvas: Canvas, h: GlassHost, r: RectF, radius: Float, shadow: Float) {
+        val frosted = prefs.barFill == BarFill.FROSTED
+        val colors = barColors
+        // A soft, colored glow under the bar instead of a black drop shadow.
+        for (i in 3 downTo 1) {
+            shadowPaint.color = android.graphics.Color.argb((shadow * 255f * (0.10f / i)).toInt().coerceIn(0, 255),
+                android.graphics.Color.red(colors[1]), android.graphics.Color.green(colors[1]), android.graphics.Color.blue(colors[1]))
+            val grow = dp(2.2f) * i
+            canvas.drawRoundRect(r.left - grow * 0.5f, r.top + grow * 0.6f, r.right + grow * 0.5f, r.bottom + grow * 1.6f, radius + grow, radius + grow, shadowPaint)
+        }
+        val strength = prefs.barStrength.coerceIn(30, 100) / 100f
+        if (frosted) {
+            h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
+            val tint = BarFill.tintCurve(prefs.barTint.coerceIn(10, 90))
+            BarFill.drawHalo(canvas, r, radius, colors, (strength * tint).coerceAtMost(1f), tint * 0.7f, seconds(), BarFill.motionSpeed(prefs.barMotion), true)
+        } else {
+            BarFill.drawHalo(canvas, r, radius, colors, strength, 1f, seconds(), BarFill.motionSpeed(prefs.barMotion), false)
+        }
+        BarFill.drawEdge(canvas, r, radius, prefs.barEdge, dp(0.9f))
+        if (prefs.barMotion > 0) postInvalidateOnAnimation()
     }
 
     private fun dp(v: Float) = v * resources.displayMetrics.density
@@ -206,7 +235,7 @@ class SuggestionStripView(context: Context) : View(context) {
         barRect.set(inset, dp(4f), width - inset, height - gapPx - dp(2f))
         val veil = com.flexkeys.theme.GlassTheme.withAlpha(if (t.dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE, 0.24f)
         when (style) {
-            STYLE_CLASSIC -> h.painter.draw(canvas, barRect, barRect.height() * 0.5f, null, offset.x, offset.y, veil, 0f)
+            STYLE_CLASSIC -> if (customFill) pane(canvas, h, barRect, veil, 0.6f) else h.painter.draw(canvas, barRect, barRect.height() * 0.5f, null, offset.x, offset.y, veil, 0f)
             STYLE_ISLAND -> pane(canvas, h, barRect, veil, 0.9f)
             // Straddle: the bar sits across the keyboard's top edge, so it needs a firmer tint to read over both the app and the glass.
             STYLE_STRADDLE -> pane(canvas, h, barRect,
@@ -223,11 +252,14 @@ class SuggestionStripView(context: Context) : View(context) {
         }
 
         val iconSize = barRect.height() * 0.5f
+        // On a colored halo fill the writing is white, whatever the keyboard's own text color is.
+        val fg = if (customFill) android.graphics.Color.WHITE else t.textColor
+        val fg2 = if (customFill) com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.WHITE, 0.78f) else t.secondaryTextColor
         // Menu button on the left.
         tmp.set(barRect.left, barRect.top, barRect.left + menuWidth, barRect.bottom)
         drawPressed(canvas, MENU, tmp)
         Icons.draw(canvas, if (menuOpen) Icon.ARROW_LEFT else Icon.MENU,
-            tmp.centerX(), tmp.centerY(), iconSize * 0.9f, t.secondaryTextColor)
+            tmp.centerX(), tmp.centerY(), iconSize * 0.9f, fg2)
 
         val contentLeft = contentLeftEdge()
         val contentWidth = barRect.right - contentLeft - dp(6f)
@@ -244,11 +276,11 @@ class SuggestionStripView(context: Context) : View(context) {
                 drawPressed(canvas, TOOLBAR + i, tmp)
                 if (style == STYLE_DOCK && pressedTarget == TOOLBAR + i) {
                     // The tool under your thumb lifts and grows, with a small dot under it.
-                    Icons.draw(canvas, action.icon, tmp.centerX(), tmp.centerY() - dp(5f), iconSize * 1.28f, t.textColor)
+                    Icons.draw(canvas, action.icon, tmp.centerX(), tmp.centerY() - dp(5f), iconSize * 1.28f, fg)
                     fillPaint.color = t.accent
                     canvas.drawCircle(tmp.centerX(), barRect.bottom - dp(5f), dp(2f), fillPaint)
                 } else {
-                    Icons.draw(canvas, action.icon, tmp.centerX(), tmp.centerY(), iconSize, t.textColor)
+                    Icons.draw(canvas, action.icon, tmp.centerX(), tmp.centerY(), iconSize, fg)
                 }
             }
             return
@@ -257,7 +289,7 @@ class SuggestionStripView(context: Context) : View(context) {
         val slots = suggestions.slots
         val count = 3
         val slot = contentWidth / count
-        dividerPaint.color = t.divider
+        dividerPaint.color = if (customFill) com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.WHITE, 0.25f) else t.divider
         dividerPaint.strokeWidth = dp(1f)
         for (i in 0 until count) {
             tmp.set(contentLeft + i * slot, barRect.top, contentLeft + (i + 1) * slot, barRect.bottom)
@@ -265,14 +297,14 @@ class SuggestionStripView(context: Context) : View(context) {
             val word = slots.getOrNull(i) ?: continue
             val highlighted = i == suggestions.highlighted || i == suggestions.clipIndex || i == suggestions.calcIndex || i == suggestions.learnIndex
             if (highlighted) {
-                fillPaint.color = t.accentSoft
+                fillPaint.color = if (customFill) com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.WHITE, 0.22f) else t.accentSoft
                 val pill = RectF(tmp).apply { inset(dp(4f), dp(5f)) }
                 canvas.drawRoundRect(pill, pill.height() / 2f, pill.height() / 2f, fillPaint)
             }
             drawPressed(canvas, i, tmp)
             Fonts.apply(textPaint, context, t.fontId, if (highlighted || (suggestions.highlighted < 0 && i == 1)) 620 else 440)
             textPaint.textSize = barRect.height() * 0.40f * t.fontScale.coerceIn(0.8f, 1.3f) * prefs.suggestionFontPercent.coerceIn(50, 130) / 100f
-            textPaint.color = if (highlighted || i == 1) t.textColor else t.secondaryTextColor
+            textPaint.color = if (highlighted || i == 1) fg else fg2
             val label = if (i == suggestions.typedIndex && suggestions.correction != null) "“$word”" else word
             val shown = TextUtils.ellipsize(label, textPaint, tmp.width() - dp(10f), TextUtils.TruncateAt.END).toString()
             val fm = textPaint.fontMetrics

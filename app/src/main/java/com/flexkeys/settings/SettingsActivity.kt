@@ -335,6 +335,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         Hit("Quick insert", "layout", "Tools", "toolbar shortcut clipboard emoji phrases"),
         Hit("Raised keys", "experimental", "Experimental design", "depth edge shadow thickness 3d"),
         Hit("Suggestion bar style", "experimental", "Experimental design", "floating strip toolbar glass island split capsules dock classic"),
+        Hit("Bar fill: halo glow, frosted halo", "experimental", "Experimental design", "suggestion bar color gradient aurora bubble messages custom glow edge roundness motion"),
         Hit("Bold key letters", "experimental", "Experimental design", "font weight heavy"),
         Hit("Blossom keys", "experimental", "Experimental design", "sakura petal corner"),
         Hit("Springy panels", "experimental", "Experimental design", "animation bounce motion"),
@@ -1538,9 +1539,49 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         toggle("Raised keys", "A light top edge and soft shadow give keys some thickness, and the letters dip when pressed", prefs::xDepth)
         picker("Suggestion bar style", listOf("In the keyboard", "Classic floating", "Island", "Split capsules", "Dock", "Straddle"), prefs.barStyle) { prefs.floatBarStyle = it }
         text("Island, Split capsules and Dock float above the keyboard, with a gap showing the app behind. Straddle sits across the keyboard's top edge, half over the app and half over the keys. Classic floating is the earlier version, a pane inside the keyboard's glass.", secondary = true)
+        barFillSection()
         toggle("Bold key letters", "Heavier lettering on the keys", prefs::xBold)
         toggle("Blossom keys", "A small faint sakura petal in the corner of every letter key", prefs::xBlossom)
         toggle("Springy panels", "Clipboard, emoji, GIFs and other panels rise into place with a small bounce", prefs::xSpring)
+    }
+
+    /** The bar's fill, same recipe as the sent bubbles in Sakuri Messages: halo glow or frosted halo, with a full set of controls. */
+    private fun LinearLayout.barFillSection() {
+        text("Bar fill", topPad = 14f)
+        segmented(null, listOf("Glass", "Halo glow", "Frosted halo"), prefs.barFill) { prefs.barFill = it }
+        text("Halo glow is the fill of your sent bubbles in Sakuri Messages: a base color with soft glows of three colors. Frosted halo lets the blurred app show through, tinted by the same glows. It applies to every floating bar style, and is off (Glass) by default.", secondary = true)
+        buttons(Triple("Bar colors", false) { showBarColors() }, Triple("Reset look", false) {
+            prefs.barColor1 = 0xFFFF4081.toInt(); prefs.barColor2 = 0xFFA855F7.toInt(); prefs.barColor3 = 0xFF3B82F6.toInt()
+            prefs.barStrength = 90; prefs.barTint = 45; prefs.barEdge = 25; prefs.barRound = 100; prefs.barMotion = 0
+            toast("Bar look reset")
+        })
+        slider("Glow strength", 30, 100, prefs::barStrength) { "$it%" }
+        slider("Color over the frost (Frosted halo)", 10, 90, prefs::barTint) { "$it%" }
+        slider("Soft edge", 0, 100, prefs::barEdge) { if (it == 0) "Off" else "$it%" }
+        slider("Roundness", 0, 100, prefs::barRound) { "$it%" }
+        segmented("Glow motion", listOf("Off", "Slow", "Medium", "Fast"), prefs.barMotion) { prefs.barMotion = it }
+    }
+
+    private fun showBarColors() {
+        val colors = intArrayOf(prefs.barColor1, prefs.barColor2, prefs.barColor3)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20f), dp(12f), dp(20f), dp(4f))
+        }
+        for (i in 0 until 3) {
+            box.addView(TextView(this).apply { text = "Color ${i + 1}"; setPadding(0, dp(8f), 0, 0) })
+            box.addView(ColorPickerView(this).apply {
+                color = colors[i]
+                ringColor = 0xFF888888.toInt()
+                onColorChanged = { colors[i] = it or 0xFF000000.toInt() }
+            })
+        }
+        dialogBuilder()
+            .setTitle("Bar colors")
+            .setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton("Save") { _, _ -> prefs.barColor1 = colors[0]; prefs.barColor2 = colors[1]; prefs.barColor3 = colors[2] }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun backupCard() = card("Backup & sharing") {
