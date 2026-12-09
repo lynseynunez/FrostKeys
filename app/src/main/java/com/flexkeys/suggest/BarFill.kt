@@ -50,7 +50,7 @@ object BarFill {
      * Paints the halo over [r] (clipped to the rounded shape). [strength] and [base] are 0..1; [seconds] drives the drift.
      * For the frosted fill the caller has already drawn the blurred backdrop, so [base] is low and the glows lighter.
      */
-    fun drawHalo(canvas: Canvas, r: RectF, radius: Float, colors: IntArray, strength: Float, base: Float, seconds: Float, speed: Float, frosted: Boolean, seed: Int = 7, spread: Float = 1f, geo: RectF = r, baseColor: Int = colors[0], size: Float = 1f) {
+    fun drawHalo(canvas: Canvas, r: RectF, radius: Float, colors: IntArray, strength: Float, base: Float, seconds: Float, speed: Float, frosted: Boolean, seed: Int = 7, spread: Float = 1f, geo: RectF = r, baseColor: Int = colors[0], size: Float = 1f, mid: (() -> Unit)? = null) {
         if (seed != blobSeed) { blobSeed = seed; blobs = layout(seed) }
         canvas.save()
         clip.reset()
@@ -59,6 +59,7 @@ object BarFill {
         paint.shader = null
         paint.color = withAlpha(baseColor, base)
         canvas.drawRect(r, paint)
+        mid?.invoke()
         val reach = maxOf(geo.width(), geo.height())
         for ((k, b) in blobs.withIndex()) {
             val phase = b.cx * 9f + b.cy * 5f + k * 1.7f

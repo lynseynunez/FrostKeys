@@ -336,7 +336,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         Hit("Quick insert", "layout", "Tools", "toolbar shortcut clipboard emoji phrases"),
         Hit("Raised keys", "experimental", "Keys & panels", "depth edge shadow thickness 3d"),
         Hit("Suggestion bar style", "experimental", "Suggestion bar", "floating strip toolbar glass island split capsules dock classic"),
-        Hit("Bar fill: halo glow, frosted halo", "experimental", "Bar fill & colors", "suggestion bar color gradient aurora bubble messages custom saturation blend soft icons"),
+        Hit("Bar fill: halo glow, frosted halo", "experimental", "Bar fill & colors", "suggestion bar color gradient aurora bubble messages custom saturation photo wallpaper soft icons"),
         Hit("Bar glows: size, spread, motion", "experimental", "Bar glows", "suggestion bar halo strength shuffle aurora"),
         Hit("Bar shape, edge, decoration", "experimental", "Bar shape & edge", "suggestion bar roundness corner sakura heart sparkle"),
         Hit("Depth on the keyboard's top edge", "experimental", "Suggestion bar", "rim shadow light curved top edge match bar"),
@@ -1554,10 +1554,11 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
             prefs.barBase = 0xFF2E1A47.toInt(); prefs.barColor1 = 0xFFFF4081.toInt(); prefs.barColor2 = 0xFFA855F7.toInt(); prefs.barColor3 = 0xFF3B82F6.toInt()
             prefs.barStrength = 90; prefs.barTint = 45; prefs.barEdge = 25; prefs.barRound = 100; prefs.barMotion = 0
             prefs.barOpacity = 100; prefs.barSeed = 7; prefs.barGlassTint = 0; prefs.barSpread = 100; prefs.barGlowSize = 70; prefs.barDeco = 0; prefs.barDecoX = 0; prefs.barDecoY = -7
-            prefs.barSaturation = 100; prefs.barMatch = false; prefs.barSoftIcons = false
+            prefs.barSaturation = 100; prefs.barMatch = false; prefs.barPhotoAmount = 35; prefs.barSoftIcons = false
             toast("Bar look reset")
         })
-        toggle("Blend with the keyboard", "Lets the keyboard's own blurred photo show under the colors, so the bar picks up the blossoms", prefs::barMatch)
+        toggle("Keyboard photo in the bar", "Your keyboard background photo continues up into the bar, softened under the colors (the photo only, not the keys)", prefs::barMatch)
+        slider("Photo strength", 5, 100, prefs::barPhotoAmount) { "$it%" }
         toggle("Soft icons", "Icons and words in the same soft white as the key letters", prefs::barSoftIcons)
         slider("Color saturation", 0, 100, prefs::barSaturation) { "$it%" }
         slider("Tint the glass with Glow 1", 0, 100, prefs::barGlassTint) { if (it == 0) "Off" else "$it%" }

@@ -182,7 +182,9 @@ class Prefs private constructor(context: Context) {
     /** Colors muted toward grey so the bar sits in the keyboard's color range (100 = as chosen). */
     var barSaturation by int(KEY_BAR_SATURATION, 100)
     /** Lets the keyboard's own blurred photo show under the bar's colors. */
-    var barMatch by bool(KEY_BAR_MATCH, false)
+    var barMatch by bool(KEY_BAR_MATCH, KEY_BAR_PHOTO_AMOUNT, false)
+    /** How strongly that photo shows, in percent. */
+    var barPhotoAmount by int(KEY_BAR_PHOTO_AMOUNT, 35)
     /** Icons and words in the key letters' soft white. */
     var barSoftIcons by bool(KEY_BAR_SOFT_ICONS, false)
     /** The keyboard's curved top edge gets the same depth as the floating bar: a light rim, a faint inner glow and a soft shadow. */
@@ -390,6 +392,7 @@ class Prefs private constructor(context: Context) {
         const val KEY_BAR_SEED = "bar_seed"
         const val KEY_BAR_SATURATION = "bar_saturation"
         const val KEY_BAR_MATCH = "bar_match"
+        const val KEY_BAR_PHOTO_AMOUNT = "bar_photo_amount"
         const val KEY_BAR_SOFT_ICONS = "bar_soft_icons"
         const val KEY_SHEET_DEPTH = "sheet_depth"
         const val KEY_BAR_SPREAD = "bar_spread"

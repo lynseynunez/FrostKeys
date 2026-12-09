@@ -223,6 +223,14 @@ class SuggestionStripView(context: Context) : View(context) {
         BarFill.drawEdge(canvas, r, radius, prefs.barEdge, dp(0.9f))
     }
 
+    /** The keyboard's own blurred background photo, continuing up into the bar (the photo only, never the keys), faded to the chosen strength. */
+    private fun photoLayer(canvas: Canvas, h: GlassHost, r: RectF, radius: Float) {
+        val a = (prefs.barPhotoAmount.coerceIn(5, 100) / 100f * 255f).toInt()
+        val save = canvas.saveLayerAlpha(r.left, r.top, r.right, r.bottom, a)
+        h.painter.draw(canvas, r, radius, null, offset.x, offset.y, 0, 0f)
+        canvas.restoreToCount(save)
+    }
+
     /** The bar fill, the same options as the sent bubbles in Sakuri Messages: halo glow, frosted halo, gradient or solid, at a chosen opacity. */
     private fun halo(canvas: Canvas, h: GlassHost, r: RectF, radius: Float, shadow: Float) {
         val fill = prefs.barFill
@@ -247,11 +255,12 @@ class SuggestionStripView(context: Context) : View(context) {
             BarFill.drawHalo(canvas, r, radius, colors, (strength * tint * opacity).coerceAtMost(1f), tint * opacity, seconds(), speed, true, seed, spread, geo, tone(prefs.barBase), size)
         } else {
             // Below full opacity the fill lays over the keyboard's own glass, so it reads as tinted glass.
-            if (opacity < 1f || prefs.barMatch) h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
+            if (opacity < 1f) h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
             when (fill) {
-                BarFill.SOLID -> BarFill.drawPlain(canvas, r, radius, colors[0], null, opacity, geo)
-                BarFill.GRADIENT -> BarFill.drawPlain(canvas, r, radius, colors[0], colors[1], opacity, geo)
-                else -> BarFill.drawHalo(canvas, r, radius, colors, strength * opacity, if (prefs.barMatch) opacity * 0.55f else opacity, seconds(), speed, false, seed, spread, geo, tone(prefs.barBase), size)
+                BarFill.SOLID -> { BarFill.drawPlain(canvas, r, radius, colors[0], null, opacity, geo); if (prefs.barMatch) photoLayer(canvas, h, r, radius) }
+                BarFill.GRADIENT -> { BarFill.drawPlain(canvas, r, radius, colors[0], colors[1], opacity, geo); if (prefs.barMatch) photoLayer(canvas, h, r, radius) }
+                else -> BarFill.drawHalo(canvas, r, radius, colors, strength * opacity, opacity, seconds(), speed, false, seed, spread, geo, tone(prefs.barBase), size,
+                    mid = if (prefs.barMatch) ({ photoLayer(canvas, h, r, radius) }) else null)
             }
         }
         BarFill.drawEdge(canvas, r, radius, prefs.barEdge, dp(0.9f))
