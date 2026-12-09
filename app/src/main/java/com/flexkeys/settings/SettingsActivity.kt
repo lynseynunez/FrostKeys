@@ -1557,7 +1557,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
             prefs.barSaturation = 100; prefs.barMatch = false; prefs.barPhotoAmount = 35; prefs.barSoftIcons = false
             toast("Bar look reset")
         })
-        toggle("Keyboard photo in the bar", "Your keyboard background photo continues up into the bar, softened under the colors (the photo only, not the keys)", prefs::barMatch)
+        toggle("Keyboard photo in the bar", "Your keyboard background photo continues up into the bar, softened (works with every fill, including Glass; the photo only, not the keys)", prefs::barMatch)
         slider("Photo strength", 5, 100, prefs::barPhotoAmount) { "$it%" }
         toggle("Soft icons", "Icons and words in the same soft white as the key letters", prefs::barSoftIcons)
         slider("Color saturation", 0, 100, prefs::barSaturation) { "$it%" }

@@ -216,6 +216,7 @@ class SuggestionStripView(context: Context) : View(context) {
     private fun milkyGlass(canvas: Canvas, h: GlassHost, r: RectF, dark: Boolean) {
         val radius = r.height() / 2f * (prefs.barRound.coerceIn(0, 100) / 100f)
         h.painter.draw(canvas, r, radius, null, offset.x, offset.y, 0, 0f)
+        if (prefs.barMatch) photoLayer(canvas, h, r, radius)
         val top = if (dark) 0.17f else 0.45f
         val bottom = if (dark) 0.09f else 0.30f
         if (prefs.barGlassTint > 0) BarFill.drawPlain(canvas, r, radius, prefs.barColor1, null, prefs.barGlassTint / 100f * 0.7f)
@@ -224,10 +225,16 @@ class SuggestionStripView(context: Context) : View(context) {
     }
 
     /** The keyboard's own blurred background photo, continuing up into the bar (the photo only, never the keys), faded to the chosen strength. */
+    private val photoClip = android.graphics.Path()
     private fun photoLayer(canvas: Canvas, h: GlassHost, r: RectF, radius: Float) {
         val a = (prefs.barPhotoAmount.coerceIn(5, 100) / 100f * 255f).toInt()
         val save = canvas.saveLayerAlpha(r.left, r.top, r.right, r.bottom, a)
-        h.painter.draw(canvas, r, radius, null, offset.x, offset.y, 0, 0f)
+        photoClip.reset()
+        photoClip.addRoundRect(r, radius, radius, android.graphics.Path.Direction.CW)
+        canvas.clipPath(photoClip)
+        // The sheet's own background (the blurred photo), drawn in backdrop coordinates so it lines up with the keyboard below.
+        canvas.translate(-offset.x, -offset.y)
+        h.drawSheetBackground(canvas)
         canvas.restoreToCount(save)
     }
 
@@ -251,6 +258,7 @@ class SuggestionStripView(context: Context) : View(context) {
         }
         if (fill == BarFill.FROSTED) {
             h.painter.draw(canvas, r, radius, null, offset.x, offset.y, com.flexkeys.theme.GlassTheme.withAlpha(android.graphics.Color.BLACK, 0.20f), 0f)
+            if (prefs.barMatch) photoLayer(canvas, h, r, radius)
             val tint = BarFill.tintCurve(prefs.barTint.coerceIn(10, 90))
             BarFill.drawHalo(canvas, r, radius, colors, (strength * tint * opacity).coerceAtMost(1f), tint * opacity, seconds(), speed, true, seed, spread, geo, tone(prefs.barBase), size)
         } else {
