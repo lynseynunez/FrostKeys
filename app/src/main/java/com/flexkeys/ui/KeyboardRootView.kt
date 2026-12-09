@@ -13,8 +13,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.PointF
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -662,9 +660,8 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
         sheetRect.set(paddingLeft.toFloat(), sheetTop, (width - paddingRight).toFloat(), height + radius)
         sheetPath.reset()
         sheetPath.addRoundRect(sheetRect, radius, radius, Path.Direction.CW)
-        // Soft top edge: draw the sheet on its own layer, then fade its top rows away.
-        val softEdge = layoutPrefs.softSheetEdge && sheetTop > 0f
-        val layer = if (softEdge) canvas.saveLayer(sheetRect.left, sheetRect.top, sheetRect.right, sheetRect.bottom, null) else -1
+        val depth = layoutPrefs.sheetDepth && sheetTop > 0f
+        if (depth) drawSheetShadow(canvas, radius)
         canvas.save()
         canvas.clipPath(sheetPath)
         drawSheetBackground(canvas)
@@ -694,16 +691,51 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
             canvas.drawRect(sheetRect, shimmerPaint)
         }
         canvas.restore()
-        if (softEdge) {
-            val fade = theme.dp(30f)
-            fadePaint.shader = LinearGradient(0f, sheetRect.top, 0f, sheetRect.top + fade, Color.BLACK, 0, Shader.TileMode.CLAMP)
-            fadePaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
-            canvas.drawRect(sheetRect.left, sheetRect.top, sheetRect.right, sheetRect.top + fade, fadePaint)
-            canvas.restoreToCount(layer)
+        if (depth) drawSheetRim(canvas, radius)
+    }
+
+    private val depthPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val depthPath = Path()
+
+    /** A soft shadow along the sheet's curved top edge, in faint layers so it works on every Android version. */
+    private fun drawSheetShadow(canvas: Canvas, radius: Float) {
+        depthPaint.shader = null
+        depthPaint.style = Paint.Style.FILL
+        for (n in 4 downTo 1) {
+            depthPaint.color = Color.argb((255f * 0.13f / n).toInt(), 0, 0, 0)
+            val grow = theme.dp(1.8f) * n
+            canvas.drawRoundRect(sheetRect.left - grow * 0.4f, sheetRect.top - grow, sheetRect.right + grow * 0.4f, sheetRect.bottom, radius + grow * 0.6f, radius + grow * 0.6f, depthPaint)
         }
     }
 
-    private val fadePaint = Paint()
+    /** The same light the floating bar has: a bright thin rim along the top that fades as it curves down, and a faint glow just inside it. */
+    private fun drawSheetRim(canvas: Canvas, radius: Float) {
+        val h = radius * 2f
+        val top = sheetRect.top
+        canvas.save()
+        canvas.clipRect(sheetRect.left, top - theme.dp(2f), sheetRect.right, top + h)
+        // Inner glow.
+        canvas.save()
+        canvas.clipPath(sheetPath)
+        depthPaint.style = Paint.Style.FILL
+        depthPaint.shader = LinearGradient(0f, top, 0f, top + theme.dp(18f), Color.argb(if (theme.dark) 34 else 70, 255, 255, 255), 0, Shader.TileMode.CLAMP)
+        canvas.drawRect(sheetRect.left, top, sheetRect.right, top + theme.dp(18f), depthPaint)
+        canvas.restore()
+        // Rim.
+        val w = theme.dp(1.2f)
+        depthPaint.style = Paint.Style.STROKE
+        depthPaint.strokeWidth = w
+        depthPaint.shader = LinearGradient(0f, top, 0f, top + h,
+            intArrayOf(Color.argb(if (theme.dark) 128 else 230, 255, 255, 255), Color.argb(if (theme.dark) 26 else 76, 255, 255, 255), 0),
+            floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+        depthPath.reset()
+        depthPath.addRoundRect(sheetRect.left + w / 2f, top + w / 2f, sheetRect.right - w / 2f, sheetRect.bottom, radius, radius, Path.Direction.CW)
+        canvas.drawPath(depthPath, depthPaint)
+        depthPaint.shader = null
+        canvas.restore()
+    }
+
+
 
     override fun drawSheetBackground(canvas: Canvas) {
         backdrop.drawBlurred(canvas, 0f, 0f)

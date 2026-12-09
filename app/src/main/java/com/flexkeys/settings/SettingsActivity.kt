@@ -339,7 +339,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         Hit("Bar fill: halo glow, frosted halo", "experimental", "Bar fill & colors", "suggestion bar color gradient aurora bubble messages custom saturation blend soft icons"),
         Hit("Bar glows: size, spread, motion", "experimental", "Bar glows", "suggestion bar halo strength shuffle aurora"),
         Hit("Bar shape, edge, decoration", "experimental", "Bar shape & edge", "suggestion bar roundness corner sakura heart sparkle"),
-        Hit("Soft keyboard top edge", "experimental", "Suggestion bar", "feather fade sheet edge blend"),
+        Hit("Depth on the keyboard's top edge", "experimental", "Suggestion bar", "rim shadow light curved top edge match bar"),
         Hit("Bold key letters", "experimental", "Keys & panels", "font weight heavy"),
         Hit("Blossom keys", "experimental", "Keys & panels", "sakura petal corner"),
         Hit("Springy panels", "experimental", "Keys & panels", "animation bounce motion"),
@@ -1544,7 +1544,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         text("Early ideas to try. Each is off until you turn it on, and any may change or go away. Your current look stays exactly as it is.", secondary = true)
         picker("Bar style", listOf("In the keyboard", "Classic floating", "Island", "Split capsules", "Dock", "Straddle"), prefs.barStyle) { prefs.floatBarStyle = it }
         text("Island, Split capsules and Dock float above the keyboard. Straddle sits across its top edge. Classic floating is the earlier version.", secondary = true)
-        toggle("Soft keyboard top edge", "The keyboard's top edge fades into the app instead of ending in a line, so it blends with a soft floating bar", prefs::softSheetEdge)
+        toggle("Depth on the keyboard's top edge", "The curved top of the keyboard gets the same light rim and soft shadow as the floating bar, so the two match", prefs::sheetDepth)
     }
 
     private fun barFillCard() = card("Bar fill & colors") {
