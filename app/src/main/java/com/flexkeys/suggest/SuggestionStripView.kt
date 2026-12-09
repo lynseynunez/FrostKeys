@@ -186,7 +186,7 @@ class SuggestionStripView(context: Context) : View(context) {
         canvas.restore()
     }
 
-    private val customFill get() = prefs.barFill != com.flexkeys.suggest.BarFill.OFF && prefs.barStyle != 0
+    private val customFill get() = prefs.barFill != com.flexkeys.suggest.BarFill.OFF
     private val hsvTmp = FloatArray(3)
     /** A color with its saturation scaled by the bar's saturation setting. */
     private fun tone(c: Int): Int {
@@ -282,6 +282,8 @@ class SuggestionStripView(context: Context) : View(context) {
         barRect.set(inset, dp(4f), width - inset, height - gapPx - dp(2f))
         val veil = com.flexkeys.theme.GlassTheme.withAlpha(if (t.dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE, 0.24f)
         when (style) {
+            // In the keyboard: nothing is drawn unless a bar fill is chosen, then the bar becomes a pill inside the keyboard.
+            STYLE_IN_KEYBOARD -> if (customFill) pane(canvas, h, barRect, veil, 0.6f)
             STYLE_CLASSIC -> if (customFill) pane(canvas, h, barRect, veil, 0.6f) else h.painter.draw(canvas, barRect, barRect.height() * 0.5f, null, offset.x, offset.y, veil, 0f)
             STYLE_ISLAND -> pane(canvas, h, barRect, veil, 0.9f)
             // Straddle: the bar sits across the keyboard's top edge, so it needs a firmer tint to read over both the app and the glass.
@@ -422,6 +424,7 @@ class SuggestionStripView(context: Context) : View(context) {
     private companion object {
         const val HEIGHT_DP = 46f
         const val FLOAT_GAP_DP = 10f
+        const val STYLE_IN_KEYBOARD = 0
         const val STYLE_CLASSIC = 1
         const val STYLE_ISLAND = 2
         const val STYLE_SPLIT = 3
