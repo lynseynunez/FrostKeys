@@ -183,6 +183,8 @@ class Prefs private constructor(context: Context) {
     var barSaturation by int(KEY_BAR_SATURATION, 100)
     /** Lets the keyboard's own blurred photo show under the bar's colors. */
     var barMatch by bool(KEY_BAR_MATCH, false)
+    /** The bar is made of the keyboard's own glass (same photo, tint and gradient as the sheet below), overriding the fill. */
+    var barKeyLook by bool(KEY_BAR_KEY_LOOK, false)
     /** How strongly that photo shows, in percent. */
     var barPhotoAmount by int(KEY_BAR_PHOTO_AMOUNT, 35)
     /** Icons and words in the key letters' soft white. */
@@ -392,6 +394,7 @@ class Prefs private constructor(context: Context) {
         const val KEY_BAR_SEED = "bar_seed"
         const val KEY_BAR_SATURATION = "bar_saturation"
         const val KEY_BAR_MATCH = "bar_match"
+        const val KEY_BAR_KEY_LOOK = "bar_key_look"
         const val KEY_BAR_PHOTO_AMOUNT = "bar_photo_amount"
         const val KEY_BAR_SOFT_ICONS = "bar_soft_icons"
         const val KEY_SHEET_DEPTH = "sheet_depth"
@@ -451,7 +454,7 @@ class Prefs private constructor(context: Context) {
             KEY_GLASS_OPACITY, KEY_BLUR, KEY_GRADIENT, KEY_STYLE, KEY_FONT_FAMILY, KEY_SPACE_EMBLEM,
             KEY_SPACE_GLASS, KEY_SPACE_STYLE, KEY_EMBLEM_SIZE, KEY_PHOTO_ZOOM, KEY_PHOTO_PAN_X, KEY_PHOTO_PAN_Y,
             KEY_ADAPT_TINT, KEY_PHOTO_LUMA, KEY_REFRACTION, KEY_REFRACTION_STRENGTH, KEY_REFRACTION_STYLE, KEY_LIQUID_SPACE, KEY_PRESS_STYLE, KEY_PHOTO_ACCENT,
-            KEY_GRAIN, KEY_MATCH_CORNERS, KEY_WALLPAPER_TINT, KEY_X_DEPTH, KEY_X_FLOAT_BAR, KEY_BAR_STYLE, KEY_BAR_FILL, KEY_BAR_BASE, KEY_BAR_COLOR1, KEY_BAR_COLOR2, KEY_BAR_COLOR3, KEY_BAR_STRENGTH, KEY_BAR_TINT, KEY_BAR_EDGE, KEY_BAR_ROUND, KEY_BAR_MOTION, KEY_BAR_OPACITY, KEY_BAR_SEED, KEY_BAR_SATURATION, KEY_BAR_MATCH, KEY_BAR_PHOTO_AMOUNT, KEY_BAR_SOFT_ICONS, KEY_SHEET_DEPTH, KEY_BAR_SPREAD, KEY_BAR_GLOW_SIZE, KEY_BAR_GLASS_TINT, KEY_BAR_DECO, KEY_BAR_DECO_X, KEY_BAR_DECO_Y, KEY_X_BOLD, KEY_X_BLOSSOM,
+            KEY_GRAIN, KEY_MATCH_CORNERS, KEY_WALLPAPER_TINT, KEY_X_DEPTH, KEY_X_FLOAT_BAR, KEY_BAR_STYLE, KEY_BAR_FILL, KEY_BAR_BASE, KEY_BAR_COLOR1, KEY_BAR_COLOR2, KEY_BAR_COLOR3, KEY_BAR_STRENGTH, KEY_BAR_TINT, KEY_BAR_EDGE, KEY_BAR_ROUND, KEY_BAR_MOTION, KEY_BAR_OPACITY, KEY_BAR_SEED, KEY_BAR_SATURATION, KEY_BAR_MATCH, KEY_BAR_KEY_LOOK, KEY_BAR_PHOTO_AMOUNT, KEY_BAR_SOFT_ICONS, KEY_SHEET_DEPTH, KEY_BAR_SPREAD, KEY_BAR_GLOW_SIZE, KEY_BAR_GLASS_TINT, KEY_BAR_DECO, KEY_BAR_DECO_X, KEY_BAR_DECO_Y, KEY_X_BOLD, KEY_X_BLOSSOM,
         )
 
         @Volatile private var instance: Prefs? = null

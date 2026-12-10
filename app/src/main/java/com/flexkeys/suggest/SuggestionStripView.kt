@@ -186,7 +186,7 @@ class SuggestionStripView(context: Context) : View(context) {
         canvas.restore()
     }
 
-    private val customFill get() = prefs.barFill != com.flexkeys.suggest.BarFill.OFF
+    private val customFill get() = prefs.barFill != com.flexkeys.suggest.BarFill.OFF && !prefs.barKeyLook
     private val hsvTmp = FloatArray(3)
     /** A color with its saturation scaled by the bar's saturation setting. */
     private fun tone(c: Int): Int {
@@ -205,11 +205,40 @@ class SuggestionStripView(context: Context) : View(context) {
 
     private fun pane(canvas: Canvas, h: GlassHost, r: RectF, tint: Int, shadow: Float, rimOn: Boolean = true) {
         val radius = r.height() / 2f * (if (customFill) prefs.barRound.coerceIn(0, 100) / 100f else 1f)
+        if (prefs.barKeyLook) { keyboardLook(canvas, h, r, h.theme.dark); return }
         if (customFill) { halo(canvas, h, r, radius, shadow); return }
         if (prefs.barStyle != 0 && prefs.barFill == BarFill.OFF) { milkyGlass(canvas, h, r, h.theme.dark); return }
         if (shadow > 0f) drawShadow(canvas, r, radius, shadow)
         h.painter.draw(canvas, r, radius, null, offset.x, offset.y, tint, 0f)
         if (rimOn) drawRim(canvas, r, radius, h.theme.dark)
+    }
+
+    private val lookPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val lookClip = android.graphics.Path()
+    private val lookRect = RectF()
+
+    /** The bar made of exactly the keyboard's own glass: the same blurred photo, tint and gradient as the sheet below, so it looks like a piece of it. */
+    private fun keyboardLook(canvas: Canvas, h: GlassHost, r: RectF, dark: Boolean) {
+        val radius = r.height() / 2f * (prefs.barRound.coerceIn(0, 100) / 100f)
+        canvas.save()
+        lookClip.reset()
+        lookClip.addRoundRect(r, radius, radius, android.graphics.Path.Direction.CW)
+        canvas.clipPath(lookClip)
+        canvas.translate(-offset.x, -offset.y)
+        lookRect.set(r.left + offset.x, r.top + offset.y, r.right + offset.x, r.bottom + offset.y)
+        h.backdrop.drawBlurred(canvas, 0f, 0f)
+        lookPaint.style = Paint.Style.FILL
+        lookPaint.shader = null
+        lookPaint.color = h.theme.sheetTint
+        canvas.drawRect(lookRect, lookPaint)
+        h.glassGradient()?.let {
+            lookPaint.shader = it
+            lookPaint.alpha = (h.theme.sheetGradientAlpha * 255f).toInt().coerceIn(0, 255)
+            canvas.drawRect(lookRect, lookPaint)
+            lookPaint.shader = null
+        }
+        canvas.restore()
+        BarFill.drawEdge(canvas, r, radius, prefs.barEdge.coerceAtLeast(20), dp(0.9f))
     }
 
     /** Glass like the message field in Sakuri Messages: the blurred backdrop, a milky white wash a touch brighter at the top, and a soft fading edge. No dark veil, no hard rim. */

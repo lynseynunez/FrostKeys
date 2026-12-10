@@ -1548,13 +1548,14 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     }
 
     private fun barFillCard() = card("Bar fill & colors") {
+        toggle("Match the keyboard", "The bar is made of the keyboard's own glass, the same photo, tint and gradient as the keys below, just kept apart by the gap. Overrides the fill below", prefs::barKeyLook)
         picker("Fill", listOf("Glass", "Halo glow", "Frosted halo", "Gradient", "Solid"), prefs.barFill) { prefs.barFill = it }
         text("Glass is the milky look of the message field in Sakuri Messages. The others are the sent-bubble fills. A keyboard can only fade into the app behind it, not blur it, so keep How solid at 100% if you don't want it showing through.", secondary = true)
         buttons(Triple("Change bar colors", true) { showBarColors() }, Triple("Reset look", false) {
             prefs.barBase = 0xFF2E1A47.toInt(); prefs.barColor1 = 0xFFFF4081.toInt(); prefs.barColor2 = 0xFFA855F7.toInt(); prefs.barColor3 = 0xFF3B82F6.toInt()
             prefs.barStrength = 90; prefs.barTint = 45; prefs.barEdge = 25; prefs.barRound = 100; prefs.barMotion = 0
             prefs.barOpacity = 100; prefs.barSeed = 7; prefs.barGlassTint = 0; prefs.barSpread = 100; prefs.barGlowSize = 70; prefs.barDeco = 0; prefs.barDecoX = 0; prefs.barDecoY = -7
-            prefs.barSaturation = 100; prefs.barMatch = false; prefs.barPhotoAmount = 35; prefs.barSoftIcons = false
+            prefs.barSaturation = 100; prefs.barMatch = false; prefs.barKeyLook = false; prefs.barPhotoAmount = 35; prefs.barSoftIcons = false
             toast("Bar look reset")
         })
         toggle("Keyboard photo in the bar", "Your keyboard background photo continues up into the bar, softened (works with every fill, including Glass; the photo only, not the keys)", prefs::barMatch)
