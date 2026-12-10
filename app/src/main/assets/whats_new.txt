@@ -11,6 +11,7 @@ Typing
 Looks
 • Experimental: raised keys, floating suggestion bar, bold letters, blossom keys, springy panels
 • Suggestion bar fill from Sakuri Messages: Halo glow and Frosted halo, with your own colors, strength, soft edge, roundness and glow motion (Experimental)
+• Per-app background behind the floating bar: long-press the four-dot button to fix a grey band in one app
 • Sakuri lens refraction style, plus Sakuri Night, Midnight Ice, Rose Noir and Sakuri Frost looks
 • Film grain, wallpaper tint, and matching your phone's corner roundness
 

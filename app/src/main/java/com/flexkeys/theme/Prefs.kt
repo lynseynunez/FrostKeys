@@ -246,6 +246,8 @@ class Prefs private constructor(context: Context) {
     var fancyStyle by int(KEY_FANCY_STYLE, 0)
     /** Extra long-press characters per key, one "a:äå" line per key (see CustomKeys). */
     var customKeys by string(KEY_CUSTOM_KEYS, "")
+    /** What sits behind the floating bar in each app, one "package=choice" per line (see BarBacking). */
+    var barBackings by string(KEY_BAR_BACKINGS, "")
     /** Long-press accents on letter keys, the language groups to draw them from (comma separated), and symbols/digits. */
     var accentPopups by bool(KEY_ACCENT_POPUPS, true)
     var accentSets by string(KEY_ACCENT_SETS, "western")
@@ -394,6 +396,7 @@ class Prefs private constructor(context: Context) {
         const val KEY_BAR_SEED = "bar_seed"
         const val KEY_BAR_SATURATION = "bar_saturation"
         const val KEY_BAR_MATCH = "bar_match"
+        const val KEY_BAR_BACKINGS = "bar_backings"
         const val KEY_BAR_KEY_LOOK = "bar_key_look"
         const val KEY_BAR_PHOTO_AMOUNT = "bar_photo_amount"
         const val KEY_BAR_SOFT_ICONS = "bar_soft_icons"

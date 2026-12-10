@@ -200,6 +200,7 @@ class FlexKeysService : InputMethodService(), KeyboardView.Listener, SuggestionS
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        root?.strip?.appPackage = info.packageName ?: ""
         if (!restarting) state.reset()
         resetComposingState()
 

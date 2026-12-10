@@ -114,6 +114,9 @@ class SuggestionStripView(context: Context) : View(context) {
                 longPressFired = true
                 listener?.onActionLongPressed(it)
             }
+        } else if (idx == MENU) {
+            longPressFired = true
+            cycleBacking()
         }
     }
 
@@ -315,6 +318,57 @@ class SuggestionStripView(context: Context) : View(context) {
     private val menuWidth get() = height - gapPx
 
     override fun onDraw(canvas: Canvas) {
+        drawBacking(canvas)
+        drawBar(canvas)
+        drawBackingLabel(canvas)
+    }
+
+    /** The app this strip is shown in; what sits behind the bar is remembered per app. */
+    var appPackage: String = ""
+        set(value) { if (field != value) { field = value; invalidate() } }
+
+    private val backingPaint = Paint()
+    private var backingLabel = ""
+    private var backingLabelUntil = 0L
+
+    private fun drawBacking(canvas: Canvas) {
+        if (style == STYLE_IN_KEYBOARD) return
+        val h = host ?: return
+        val c = BarBacking.color(BarBacking.get(prefs.barBackings, appPackage), h.theme.baseBottom) ?: return
+        backingPaint.color = c
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), backingPaint)
+    }
+
+    /** Long-press on the menu button: the next choice for this app. */
+    private fun cycleBacking() {
+        if (appPackage.isEmpty() || style == STYLE_IN_KEYBOARD) {
+            backingLabel = if (style == STYLE_IN_KEYBOARD) "Floating bar styles only" else "Unknown app"
+        } else {
+            val next = (BarBacking.get(prefs.barBackings, appPackage) + 1) % BarBacking.names.size
+            prefs.barBackings = BarBacking.set(prefs.barBackings, appPackage, next)
+            backingLabel = "Behind the bar in this app: ${BarBacking.names[next]}"
+        }
+        backingLabelUntil = android.os.SystemClock.uptimeMillis() + 1800L
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        invalidate()
+        postInvalidateDelayed(1850L)
+    }
+
+    private fun drawBackingLabel(canvas: Canvas) {
+        if (android.os.SystemClock.uptimeMillis() > backingLabelUntil || backingLabel.isEmpty()) return
+        textPaint.color = android.graphics.Color.WHITE
+        textPaint.textSize = dp(13f)
+        textPaint.typeface = regular
+        val w = textPaint.measureText(backingLabel) + dp(24f)
+        val h = dp(30f)
+        tmp.set((width - w) / 2f, (height - h) / 2f, (width + w) / 2f, (height + h) / 2f)
+        fillPaint.color = 0xE6101018.toInt()
+        canvas.drawRoundRect(tmp, h / 2f, h / 2f, fillPaint)
+        val fm = textPaint.fontMetrics
+        canvas.drawText(backingLabel, tmp.centerX(), tmp.centerY() - (fm.ascent + fm.descent) / 2f, textPaint)
+    }
+
+    private fun drawBar(canvas: Canvas) {
         val h = host ?: return
         val t = h.theme
         h.backdropOffset(this, offset)

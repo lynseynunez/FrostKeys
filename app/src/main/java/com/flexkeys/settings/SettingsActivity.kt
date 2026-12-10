@@ -1544,6 +1544,8 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
         text("Early ideas to try. Each is off until you turn it on, and any may change or go away. Your current look stays exactly as it is.", secondary = true)
         picker("Bar style", listOf("In the keyboard", "Classic floating", "Island", "Split capsules", "Dock", "Straddle"), prefs.barStyle) { prefs.floatBarStyle = it }
         text("Island, Split capsules and Dock float above the keyboard. Straddle sits across its top edge. Classic floating is the earlier version.", secondary = true)
+        text("Some apps show a plain grey or white band behind the floating bar. In that app, long-press the bar's four-dot button to step through Transparent, Black, Dark grey, White and Same as keyboard. It's remembered for that app only.", secondary = true)
+        buttons(Triple("Forget all per-app choices", false) { prefs.barBackings = ""; toast("Per-app bar backgrounds cleared") })
         toggle("Depth on the keyboard's top edge", "The curved top of the keyboard gets the same light rim and soft shadow as the floating bar, so the two match", prefs::sheetDepth)
     }
 
