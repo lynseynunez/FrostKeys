@@ -660,6 +660,11 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
         sheetRect.set(paddingLeft.toFloat(), sheetTop, (width - paddingRight).toFloat(), height + radius)
         sheetPath.reset()
         sheetPath.addRoundRect(sheetRect, radius, radius, Path.Direction.CW)
+        // The per-app backing: behind the floating bar and the sheet's curved top corners, so the app's own window color doesn't peek through.
+        if (sheetTop > 0f) strip.backingColor()?.let {
+            sheetBackingPaint.color = it
+            canvas.drawRect(0f, strip.top.toFloat(), width.toFloat(), sheetTop + radius, sheetBackingPaint)
+        }
         val depth = layoutPrefs.sheetDepth && sheetTop > 0f
         if (depth) drawSheetShadow(canvas, radius)
         canvas.save()
@@ -670,6 +675,7 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
         if (depth) drawSheetRim(canvas, radius)
     }
 
+    private val sheetBackingPaint = Paint()
     private val depthPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val depthPath = Path()
 

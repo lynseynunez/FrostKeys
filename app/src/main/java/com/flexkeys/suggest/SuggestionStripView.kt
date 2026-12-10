@@ -318,25 +318,23 @@ class SuggestionStripView(context: Context) : View(context) {
     private val menuWidth get() = height - gapPx
 
     override fun onDraw(canvas: Canvas) {
-        drawBacking(canvas)
         drawBar(canvas)
         drawBackingLabel(canvas)
     }
 
     /** The app this strip is shown in; what sits behind the bar is remembered per app. */
     var appPackage: String = ""
-        set(value) { if (field != value) { field = value; invalidate() } }
+        set(value) { if (field != value) { field = value; invalidate(); (host as? View)?.invalidate() } }
 
     private val backingPaint = Paint()
     private var backingLabel = ""
     private var backingLabelUntil = 0L
 
-    private fun drawBacking(canvas: Canvas) {
-        if (style == STYLE_IN_KEYBOARD) return
-        val h = host ?: return
-        val c = BarBacking.color(BarBacking.get(prefs.barBackings, appPackage), h.theme.baseBottom) ?: return
-        backingPaint.color = c
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), backingPaint)
+    /** The color painted behind the bar (and the keyboard's curved top corners) in this app, or null for transparent. The keyboard view paints it. */
+    fun backingColor(): Int? {
+        if (style == STYLE_IN_KEYBOARD) return null
+        val h = host ?: return null
+        return BarBacking.color(BarBacking.get(prefs.barBackings, appPackage), h.theme.baseBottom)
     }
 
     /** Long-press on the menu button: the next choice for this app. */
@@ -351,6 +349,7 @@ class SuggestionStripView(context: Context) : View(context) {
         backingLabelUntil = android.os.SystemClock.uptimeMillis() + 1800L
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
         invalidate()
+        (host as? View)?.invalidate()
         postInvalidateDelayed(1850L)
     }
 
