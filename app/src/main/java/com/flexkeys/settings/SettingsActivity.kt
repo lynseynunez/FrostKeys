@@ -1548,7 +1548,7 @@ class SettingsActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeL
     }
 
     private fun barFillCard() = card("Bar fill & colors") {
-        toggle("Match the keyboard", "The bar is made of the keyboard's own glass, the same photo, tint and gradient as the keys below, just kept apart by the gap. Overrides the fill below", prefs::barKeyLook)
+        toggle("Match the keyboard", "The bar is made of the keyboard's own glass, the same photo, tint, gradient, grain, glass animation and shimmer as the keys below, just kept apart by the gap. Overrides the fill below", prefs::barKeyLook)
         picker("Fill", listOf("Glass", "Halo glow", "Frosted halo", "Gradient", "Solid"), prefs.barFill) { prefs.barFill = it }
         text("Glass is the milky look of the message field in Sakuri Messages. The others are the sent-bubble fills. A keyboard can only fade into the app behind it, not blur it, so keep How solid at 100% if you don't want it showing through.", secondary = true)
         buttons(Triple("Change bar colors", true) { showBarColors() }, Triple("Reset look", false) {

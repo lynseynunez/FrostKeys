@@ -32,6 +32,15 @@ interface GlassHost {
      */
     fun drawFrostedBehind(canvas: Canvas, blurPx: Float) = drawSheetBackground(canvas)
 
+    /** The glass animation and tilt shimmer over [area] (backdrop coordinates; the caller clips). Only the sheet itself passes [advance] = true. */
+    fun drawSheetEffects(canvas: Canvas, area: android.graphics.RectF, advance: Boolean = false) = Unit
+
+    /** The film grain over [area] (backdrop coordinates). */
+    fun drawSheetGrain(canvas: Canvas, area: android.graphics.RectF) = Unit
+
+    /** True while the glass animation is running, so a floating bar knows to keep redrawing. */
+    val glassAnimating: Boolean get() = false
+
     /** The blue/purple/pink gradient across the whole keyboard, in backdrop coordinates, or null. */
     fun glassGradient(): Shader?
 

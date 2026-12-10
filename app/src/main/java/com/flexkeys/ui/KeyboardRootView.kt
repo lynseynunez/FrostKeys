@@ -665,31 +665,7 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
         canvas.save()
         canvas.clipPath(sheetPath)
         drawSheetBackground(canvas)
-        val animStyle = shimmerPrefs.glassAnimation
-        if (animStyle != GlassAnimation.OFF && isShown && !saving) {
-            glassAnimation.energy = if (typingBusy) 1f else 0f
-            glassAnimation.tick(android.os.SystemClock.uptimeMillis(), shimmerPrefs.animationSpeed.coerceIn(0, 100) / 100f)
-            glassAnimation.draw(canvas, animStyle, width.toFloat(), height.toFloat(),
-                shimmerPrefs.animationIntensity.coerceIn(0, 100) / 100f, theme,
-                if (shimmerPrefs.animationTilt) tilt.x else 0f, if (shimmerPrefs.animationTilt) tilt.y else 0f)
-            // About 30 frames a second is smooth enough for slow motion and easy on the battery; about 15 while typing.
-            postInvalidateDelayed(if (typingBusy) 66L else 33L)
-        } else {
-            glassAnimation.pause()
-        }
-        syncShimmer()
-        if (shimmerOn && tilt.running) {
-            // A wide, soft band of light whose position follows the tilt.
-            val bandWidth = width * 0.8f
-            val centerX = width * (0.5f + 0.6f * tilt.x * shimmerAmount.coerceAtLeast(0.2f)) - tilt.y * width * 0.1f
-            shimmerMatrix.setScale(bandWidth, bandWidth)
-            shimmerMatrix.postRotate(24f)
-            shimmerMatrix.postTranslate(centerX, height * 0.4f)
-            shimmerShader.setLocalMatrix(shimmerMatrix)
-            shimmerPaint.shader = shimmerShader
-            shimmerPaint.alpha = (255f * (if (theme.dark) 0.16f else 0.30f) * shimmerAmount).toInt().coerceIn(0, 255)
-            canvas.drawRect(sheetRect, shimmerPaint)
-        }
+        drawSheetEffects(canvas, sheetRect, true)
         canvas.restore()
         if (depth) drawSheetRim(canvas, radius)
     }
@@ -737,6 +713,44 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
 
 
 
+    /**
+     * The living part of the glass: the glass animation and the tilt shimmer, drawn over [area] (backdrop coordinates, the caller clips).
+     * [advance] is true for the sheet itself, which also steps the animation clock; a floating bar passes false and just paints the current frame.
+     */
+    override fun drawSheetEffects(canvas: Canvas, area: RectF, advance: Boolean) {
+        val animStyle = shimmerPrefs.glassAnimation
+        if (animStyle != GlassAnimation.OFF && isShown && !saving) {
+            if (advance) {
+                glassAnimation.energy = if (typingBusy) 1f else 0f
+                glassAnimation.tick(android.os.SystemClock.uptimeMillis(), shimmerPrefs.animationSpeed.coerceIn(0, 100) / 100f)
+            }
+            glassAnimation.draw(canvas, animStyle, width.toFloat(), height.toFloat(),
+                shimmerPrefs.animationIntensity.coerceIn(0, 100) / 100f, theme,
+                if (shimmerPrefs.animationTilt) tilt.x else 0f, if (shimmerPrefs.animationTilt) tilt.y else 0f)
+            // About 30 frames a second is smooth enough for slow motion and easy on the battery; about 15 while typing.
+            if (advance) postInvalidateDelayed(if (typingBusy) 66L else 33L)
+        } else if (advance) {
+            glassAnimation.pause()
+        }
+        if (advance) syncShimmer()
+        if (shimmerOn && tilt.running) {
+            // A wide, soft band of light whose position follows the tilt.
+            val bandWidth = width * 0.8f
+            val centerX = width * (0.5f + 0.6f * tilt.x * shimmerAmount.coerceAtLeast(0.2f)) - tilt.y * width * 0.1f
+            shimmerMatrix.setScale(bandWidth, bandWidth)
+            shimmerMatrix.postRotate(24f)
+            shimmerMatrix.postTranslate(centerX, height * 0.4f)
+            shimmerShader.setLocalMatrix(shimmerMatrix)
+            shimmerPaint.shader = shimmerShader
+            shimmerPaint.alpha = (255f * (if (theme.dark) 0.16f else 0.30f) * shimmerAmount).toInt().coerceIn(0, 255)
+            canvas.drawRect(area, shimmerPaint)
+        }
+    }
+
+    override fun drawSheetGrain(canvas: Canvas, area: RectF) = drawGrain(canvas, area)
+
+    override val glassAnimating: Boolean get() = shimmerPrefs.glassAnimation != GlassAnimation.OFF && isShown && !saving
+
     override fun drawSheetBackground(canvas: Canvas) {
         backdrop.drawBlurred(canvas, 0f, 0f)
         sheetPaint.style = Paint.Style.FILL
@@ -748,14 +762,14 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
             canvas.drawRect(sheetRect, sheetPaint)
             sheetPaint.shader = null
         }
-        drawGrain(canvas)
+        drawGrain(canvas, sheetRect)
     }
 
     private var grainShader: Shader? = null
     private val grainPaint = Paint()
 
     /** Fine film grain over the glass, from the Sakuri launcher's look. Nothing is drawn at 0. */
-    private fun drawGrain(canvas: Canvas) {
+    private fun drawGrain(canvas: Canvas, area: RectF) {
         val amount = layoutPrefs.grain.coerceIn(0, 100)
         if (amount == 0) return
         val shader = grainShader ?: run {
@@ -771,7 +785,7 @@ class KeyboardRootView(context: Context, initialTheme: GlassTheme) : LinearLayou
         }
         grainPaint.shader = shader
         grainPaint.alpha = (amount * 0.3f).toInt().coerceIn(0, 255) // at most about 12% strength
-        canvas.drawRect(sheetRect, grainPaint)
+        canvas.drawRect(area, grainPaint)
     }
 
     private var frostNode: Any? = null // a RenderNode, typed as Any to keep this class loadable on older Android

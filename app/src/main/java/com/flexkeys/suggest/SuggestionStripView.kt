@@ -237,7 +237,11 @@ class SuggestionStripView(context: Context) : View(context) {
             canvas.drawRect(lookRect, lookPaint)
             lookPaint.shader = null
         }
+        // Everything else the keyboard glass does: grain, the glass animation and the tilt shimmer.
+        h.drawSheetGrain(canvas, lookRect)
+        h.drawSheetEffects(canvas, lookRect, false)
         canvas.restore()
+        if (h.glassAnimating) postInvalidateDelayed(66L)
         BarFill.drawEdge(canvas, r, radius, prefs.barEdge.coerceAtLeast(20), dp(0.9f))
     }
 
